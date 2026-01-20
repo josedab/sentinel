@@ -1,0 +1,58 @@
+title: ""
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## General Discussion
+
+        Start a conversation about Sentinel! This is the place for:
+        - Sharing your use cases and experiences
+        - Discussing best practices
+        - Connecting with other users
+        - Announcements and updates
+
+  - type: textarea
+    id: content
+    attributes:
+      label: What would you like to discuss?
+      description: Share your thoughts, questions, or experiences
+      placeholder: |
+        I've been using Sentinel in production for 3 months and wanted to share some tips...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      description: What category best fits this discussion?
+      options:
+        - Show and Tell
+        - Best Practices
+        - Use Case / Experience
+        - Community
+        - Announcements
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: resources
+    attributes:
+      label: Related Resources
+      description: Share any related links, code samples, or references
+      placeholder: |
+        - Blog post: https://...
+        - Code sample: ```python...```
+
+  - type: checkboxes
+    id: guidelines
+    attributes:
+      label: Community Guidelines
+      description: Please confirm you've read our guidelines
+      options:
+        - label: I have read the [Code of Conduct](../CODE_OF_CONDUCT.md)
+          required: true
+        - label: I have searched for similar discussions
+          required: true

@@ -1,0 +1,98 @@
+# Configuration for the PR Labeler workflow
+# Labels are applied based on changed file paths
+
+# Core modules
+api:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/api/**/*'
+
+sdk:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/sdk/**/*'
+
+drift:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/drift/**/*'
+
+dashboard:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/dashboard/**/*'
+
+alerts:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/alerts/**/*'
+
+storage:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/storage/**/*'
+
+core:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/core/**/*'
+
+monitor:
+  - changed-files:
+      - any-glob-to-any-file: 'sentinel/monitor/**/*'
+
+# Documentation
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/**/*'
+          - '**/*.md'
+          - 'mkdocs.yml'
+
+# Tests
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'tests/**/*'
+          - 'benchmarks/**/*'
+
+# CI/CD
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**/*'
+          - '.pre-commit-config.yaml'
+          - 'Makefile'
+          - 'justfile'
+
+# Configuration
+config:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'pyproject.toml'
+          - 'setup.py'
+          - 'setup.cfg'
+          - '.editorconfig'
+          - 'cliff.toml'
+
+# Docker/Container
+docker:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'Dockerfile'
+          - 'docker-compose*.yml'
+          - '.dockerignore'
+          - '.devcontainer/**/*'
+
+# Examples
+examples:
+  - changed-files:
+      - any-glob-to-any-file: 'examples/**/*'
+
+# Dependencies
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'pyproject.toml'
+          - 'requirements*.txt'
+          - 'poetry.lock'
+
+# Security-related changes
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'SECURITY.md'
+          - '.github/workflows/security.yml'

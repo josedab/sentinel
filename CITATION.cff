@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+title: "Sentinel: Real-time ML Monitoring Platform"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - name: "Sentinel Team"
+repository-code: "https://github.com/sentinel-ml/sentinel"
+url: "https://sentinel-ml.github.io/sentinel"
+abstract: >-
+  Sentinel is a production-ready framework for detecting data drift,
+  feature drift, and prediction distribution changes in machine learning
+  models. It provides drift detection algorithms (KS Test, PSI, JS Divergence,
+  Chi-Square), a REST API, Python SDK, alerting system, and Streamlit dashboard.
+keywords:
+  - machine-learning
+  - monitoring
+  - drift-detection
+  - mlops
+  - data-drift
+  - model-monitoring
+  - python
+  - fastapi
+  - observability
+license: MIT
+version: "0.1.0"
+date-released: "2024-01-15"
+identifiers:
+  - type: url
+    value: "https://github.com/sentinel-ml/sentinel"
+    description: "GitHub Repository"
+  - type: url
+    value: "https://pypi.org/project/sentinel-ml/"
+    description: "PyPI Package"

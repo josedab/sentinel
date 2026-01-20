@@ -1,0 +1,42 @@
+# Sentinel ML Monitoring Platform - Code Owners
+# These owners will be requested for review when someone opens a pull request.
+
+# Global owners - default for all files
+* @sentinel-ml/maintainers
+
+# Core components
+/sentinel/core/ @sentinel-ml/maintainers
+/sentinel/exceptions.py @sentinel-ml/maintainers
+
+# Drift detection - ML team
+/sentinel/drift/ @sentinel-ml/ml-team
+
+# API - API team
+/sentinel/api/ @sentinel-ml/api-team
+
+# Dashboard - Frontend team
+/sentinel/dashboard/ @sentinel-ml/frontend-team
+
+# Alerting system
+/sentinel/alerts/ @sentinel-ml/api-team
+
+# SDK
+/sentinel/sdk/ @sentinel-ml/sdk-team
+
+# Storage layer
+/sentinel/storage/ @sentinel-ml/api-team
+
+# Monitoring
+/sentinel/monitor/ @sentinel-ml/ml-team
+
+# Tests
+/tests/ @sentinel-ml/maintainers
+
+# Documentation
+/docs/ @sentinel-ml/docs-team
+*.md @sentinel-ml/docs-team
+
+# CI/CD and tooling
+/.github/ @sentinel-ml/maintainers
+/pyproject.toml @sentinel-ml/maintainers
+/Makefile @sentinel-ml/maintainers

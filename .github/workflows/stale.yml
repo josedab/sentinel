@@ -1,0 +1,67 @@
+name: Stale Issues and PRs
+
+on:
+  schedule:
+    # Run daily at midnight UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    name: Mark stale issues and PRs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stale Issues and PRs
+        uses: actions/stale@v9
+        with:
+          # Issue settings
+          stale-issue-message: >
+            This issue has been automatically marked as stale because it has not had
+            recent activity. It will be closed in 14 days if no further activity occurs.
+
+
+            If this issue is still relevant, please comment or update the issue to keep it open.
+            Thank you for your contributions to Sentinel!
+          stale-issue-label: 'stale'
+          days-before-issue-stale: 60
+          days-before-issue-close: 14
+          exempt-issue-labels: 'pinned,security,bug,good first issue,help wanted,enhancement'
+
+          # PR settings
+          stale-pr-message: >
+            This pull request has been automatically marked as stale because it has not had
+            recent activity. It will be closed in 14 days if no further activity occurs.
+
+
+            Please update this PR if it is still needed, or close it if it is no longer relevant.
+          stale-pr-label: 'stale'
+          days-before-pr-stale: 45
+          days-before-pr-close: 14
+          exempt-pr-labels: 'pinned,security,work-in-progress'
+
+          # Close message
+          close-issue-message: >
+            This issue was automatically closed because it has been stale for too long.
+            Feel free to reopen if this is still relevant.
+          close-pr-message: >
+            This pull request was automatically closed because it has been stale for too long.
+            Feel free to reopen if this is still relevant.
+
+          # Operations per run
+          operations-per-run: 100
+
+          # Remove stale label when updated
+          remove-stale-when-updated: true
+
+          # Only process issues/PRs in ascending order (oldest first)
+          ascending: true
+
+          # Include draft PRs
+          include-only-assigned: false
+
+          # Delete branch on close (only for PRs from same repo)
+          delete-branch: false

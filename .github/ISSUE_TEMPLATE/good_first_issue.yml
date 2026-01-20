@@ -1,0 +1,107 @@
+name: Good First Issue
+description: Suggest a task suitable for new contributors
+labels: ["good first issue", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a good first issue! These issues help newcomers make their first contribution to Sentinel.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Task Description
+      description: A clear and concise description of what needs to be done.
+      placeholder: |
+        Example: Add a `--version` flag to the CLI that prints the current sentinel-ml version.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why This Matters
+      description: Explain why this task is valuable to the project.
+      placeholder: |
+        Example: Users often need to check which version they have installed for debugging or reporting issues.
+    validations:
+      required: true
+
+  - type: textarea
+    id: approach
+    attributes:
+      label: Suggested Approach
+      description: Provide guidance on how to complete this task.
+      placeholder: |
+        Example:
+        1. Look at `sentinel/api/app.py` for how the CLI entry point works
+        2. Use `importlib.metadata.version("sentinel-ml")` to get the version
+        3. Add an argument parser with `--version` flag
+        4. Add a test in `tests/unit/test_cli.py`
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Files to Modify
+      description: List the files that will likely need changes.
+      placeholder: |
+        - `sentinel/api/app.py`
+        - `tests/unit/test_cli.py`
+    validations:
+      required: true
+
+  - type: dropdown
+    id: skills
+    attributes:
+      label: Skills Required
+      description: What skills would be helpful for this task?
+      multiple: true
+      options:
+        - Python basics
+        - Testing (pytest)
+        - FastAPI
+        - Async Python
+        - Statistics/ML
+        - Documentation
+        - Frontend (Streamlit)
+        - DevOps/CI
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Estimated Difficulty
+      description: How challenging is this task for a newcomer?
+      options:
+        - Easy (1-2 hours)
+        - Medium (2-4 hours)
+        - Moderate (half day)
+    validations:
+      required: true
+
+  - type: textarea
+    id: resources
+    attributes:
+      label: Helpful Resources
+      description: Links to documentation, examples, or related code.
+      placeholder: |
+        - [FastAPI CLI docs](https://fastapi.tiangolo.com/)
+        - See similar implementation in `examples/basic_monitoring.py`
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Acceptance Criteria
+      description: What must be true for this issue to be considered complete?
+      options:
+        - label: Code follows project style (passes `ruff check` and `mypy`)
+          required: true
+        - label: Tests are included and pass
+          required: true
+        - label: Documentation updated if needed
+          required: false
