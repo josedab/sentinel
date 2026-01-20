@@ -1,0 +1,15 @@
+name: sentinel-tutorials
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - numpy>=1.24.0
+  - scipy>=1.11.0
+  - pandas>=2.0.0
+  - matplotlib>=3.7.0
+  - jupyterlab>=4.0.0
+  - pip:
+    - sentinel-ml
+    - plotly>=5.17.0

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -ex
+
+# Install sentinel from the repository (development version)
+pip install -e ".[dashboard]"
+
+# Enable JupyterLab extensions for plotly
+jupyter labextension install jupyterlab-plotly || true
