@@ -1,0 +1,25 @@
+# Sentinel Kubernetes Operator Dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY requirements.txt requirements-operator.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-operator.txt
+
+# Copy application code
+COPY sentinel/ ./sentinel/
+
+# Create non-root user
+RUN useradd -m -u 1000 sentinel && \
+    chown -R sentinel:sentinel /app
+
+USER sentinel
+
+# Run operator
+ENTRYPOINT ["python", "-m", "sentinel.operator"]

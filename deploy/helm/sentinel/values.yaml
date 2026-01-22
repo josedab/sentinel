@@ -1,0 +1,354 @@
+# Default values for Sentinel ML Monitoring Platform
+# This is a YAML-formatted file.
+
+# Global configuration
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: ""
+
+# Sentinel API configuration
+api:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: sentinel/api
+    tag: ""  # Defaults to appVersion
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8000
+    annotations: {}
+
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    hosts:
+      - host: sentinel.local
+        paths:
+          - path: /
+            pathType: Prefix
+    tls: []
+
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  # API configuration
+  config:
+    logLevel: INFO
+    workers: 4
+    apiKey: ""  # Set via secret
+    corsOrigins: "*"
+
+# Sentinel Worker configuration (drift detection)
+worker:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: sentinel/worker
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 512Mi
+
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 70
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  # Worker configuration
+  config:
+    concurrency: 4
+    batchSize: 1000
+    checkInterval: 60  # seconds
+
+# Sentinel Dashboard configuration
+dashboard:
+  enabled: true
+  replicaCount: 1
+
+  image:
+    repository: sentinel/dashboard
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8501
+
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    hosts:
+      - host: dashboard.sentinel.local
+        paths:
+          - path: /
+            pathType: Prefix
+    tls: []
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Drift Detection Scheduler
+scheduler:
+  enabled: true
+  replicaCount: 1
+
+  image:
+    repository: sentinel/scheduler
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  config:
+    defaultSchedule: "*/5 * * * *"  # Every 5 minutes
+    timezone: UTC
+
+# Alert Manager configuration
+alertManager:
+  enabled: true
+  replicaCount: 1
+
+  image:
+    repository: sentinel/alert-manager
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  config:
+    deduplicationWindow: 3600  # seconds
+    alertRetentionDays: 30
+
+  # Alert channels
+  channels:
+    slack:
+      enabled: false
+      webhookUrl: ""
+      channel: "#alerts"
+    email:
+      enabled: false
+      smtpHost: ""
+      smtpPort: 587
+      from: "sentinel@example.com"
+      to: []
+    pagerduty:
+      enabled: false
+      routingKey: ""
+    webhook:
+      enabled: false
+      urls: []
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  auth:
+    username: sentinel
+    password: ""  # Set via secret or generate
+    database: sentinel
+  primary:
+    persistence:
+      enabled: true
+      size: 50Gi
+    resources:
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+      requests:
+        cpu: 500m
+        memory: 1Gi
+  # TimescaleDB extension
+  image:
+    repository: timescale/timescaledb
+    tag: latest-pg15
+
+# External PostgreSQL (when postgresql.enabled is false)
+externalPostgresql:
+  host: ""
+  port: 5432
+  username: sentinel
+  password: ""
+  database: sentinel
+  sslMode: require
+
+# Redis configuration (for caching)
+redis:
+  enabled: true
+  auth:
+    enabled: true
+    password: ""
+  master:
+    persistence:
+      enabled: true
+      size: 10Gi
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+
+# External Redis (when redis.enabled is false)
+externalRedis:
+  host: ""
+  port: 6379
+  password: ""
+
+# Kafka configuration (for streaming)
+kafka:
+  enabled: false
+  replicaCount: 3
+  persistence:
+    enabled: true
+    size: 50Gi
+
+# External Kafka (when kafka.enabled is false)
+externalKafka:
+  brokers: []
+  sasl:
+    enabled: false
+    username: ""
+    password: ""
+
+# Monitoring configuration
+monitoring:
+  enabled: true
+
+  # Prometheus metrics
+  prometheus:
+    enabled: true
+    serviceMonitor:
+      enabled: false
+      interval: 30s
+      labels: {}
+
+  # Grafana dashboards
+  grafana:
+    enabled: false
+    dashboards:
+      enabled: true
+      labels:
+        grafana_dashboard: "1"
+
+# Security configuration
+security:
+  # Pod security context
+  podSecurityContext:
+    fsGroup: 1000
+    runAsUser: 1000
+    runAsNonRoot: true
+
+  # Container security context
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+
+  # Network policies
+  networkPolicy:
+    enabled: false
+    ingress: []
+    egress: []
+
+  # TLS configuration
+  tls:
+    enabled: false
+    secretName: ""
+
+# Service Account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# RBAC
+rbac:
+  create: true
+
+# Pod Disruption Budget
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Priority Class
+priorityClassName: ""
+
+# Common labels for all resources
+commonLabels: {}
+
+# Common annotations for all resources
+commonAnnotations: {}
+
+# Extra environment variables for all components
+extraEnvVars: []
+
+# Extra volumes for all components
+extraVolumes: []
+
+# Extra volume mounts for all components
+extraVolumeMounts: []

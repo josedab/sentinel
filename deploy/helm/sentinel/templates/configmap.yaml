@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sentinel.fullname" . }}-config
+  labels:
+    {{- include "sentinel.labels" . | nindent 4 }}
+data:
+  # Drift detection configuration
+  drift-config.yaml: |
+    detection:
+      warning_threshold: 0.1
+      critical_threshold: 0.2
+      algorithms:
+        numeric:
+          - ks_test
+          - psi
+        categorical:
+          - chi_square
+          - psi
+
+    scheduling:
+      default_interval: "*/5 * * * *"
+      timezone: {{ .Values.scheduler.config.timezone | quote }}
+
+    alerts:
+      deduplication_window: {{ .Values.alertManager.config.deduplicationWindow }}
+      retention_days: {{ .Values.alertManager.config.alertRetentionDays }}
+
+  # Worker configuration
+  worker-config.yaml: |
+    concurrency: {{ .Values.worker.config.concurrency }}
+    batch_size: {{ .Values.worker.config.batchSize }}
+    check_interval: {{ .Values.worker.config.checkInterval }}
+
+  # Logging configuration
+  logging-config.yaml: |
+    version: 1
+    disable_existing_loggers: false
+    formatters:
+      standard:
+        format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+      json:
+        class: pythonjsonlogger.jsonlogger.JsonFormatter
+        format: "%(asctime)s %(name)s %(levelname)s %(message)s"
+    handlers:
+      console:
+        class: logging.StreamHandler
+        formatter: json
+        stream: ext://sys.stdout
+    root:
+      level: INFO
+      handlers:
+        - console

@@ -1,0 +1,86 @@
+Thank you for installing {{ .Chart.Name }}!
+
+Your release is named {{ .Release.Name }}.
+
+To learn more about the release, try:
+
+  $ helm status {{ .Release.Name }}
+  $ helm get all {{ .Release.Name }}
+
+{{- if .Values.api.enabled }}
+
+== Sentinel API ==
+
+{{- if .Values.api.ingress.enabled }}
+The API is available at:
+{{- range .Values.api.ingress.hosts }}
+  - http{{ if $.Values.api.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- else }}
+To access the API locally, run:
+
+  kubectl port-forward svc/{{ include "sentinel.fullname" . }}-api {{ .Values.api.service.port }}:{{ .Values.api.service.port }}
+
+Then visit: http://localhost:{{ .Values.api.service.port }}
+{{- end }}
+
+API Documentation: http://localhost:{{ .Values.api.service.port }}/docs
+{{- end }}
+
+{{- if .Values.dashboard.enabled }}
+
+== Sentinel Dashboard ==
+
+{{- if .Values.dashboard.ingress.enabled }}
+The Dashboard is available at:
+{{- range .Values.dashboard.ingress.hosts }}
+  - http{{ if $.Values.dashboard.ingress.tls }}s{{ end }}://{{ .host }}
+{{- end }}
+{{- else }}
+To access the Dashboard locally, run:
+
+  kubectl port-forward svc/{{ include "sentinel.fullname" . }}-dashboard {{ .Values.dashboard.service.port }}:{{ .Values.dashboard.service.port }}
+
+Then visit: http://localhost:{{ .Values.dashboard.service.port }}
+{{- end }}
+{{- end }}
+
+== Quick Start ==
+
+1. Register a model:
+   curl -X POST http://localhost:{{ .Values.api.service.port }}/api/v1/models \
+     -H "Content-Type: application/json" \
+     -d '{"model_id": "my-model", "name": "My ML Model", "features": [{"name": "feature1", "data_type": "numeric"}]}'
+
+2. Set reference data:
+   curl -X POST http://localhost:{{ .Values.api.service.port }}/api/v1/models/my-model/reference \
+     -H "Content-Type: application/json" \
+     -d '{"data": [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]}'
+
+3. Log predictions:
+   curl -X POST http://localhost:{{ .Values.api.service.port }}/api/v1/predictions \
+     -H "Content-Type: application/json" \
+     -d '{"model_id": "my-model", "features": {"feature1": 1.5}, "prediction": 0.8}'
+
+4. Check drift status:
+   curl http://localhost:{{ .Values.api.service.port }}/api/v1/models/my-model/drift
+
+== Configuration ==
+
+To modify the configuration, update values.yaml and upgrade:
+
+  helm upgrade {{ .Release.Name }} sentinel/sentinel -f values.yaml
+
+== Monitoring ==
+
+{{- if and .Values.monitoring.enabled .Values.monitoring.prometheus.serviceMonitor.enabled }}
+Prometheus ServiceMonitor is enabled. Metrics are available at:
+  - /metrics endpoint on the API service
+{{- else }}
+To enable Prometheus monitoring, set:
+  monitoring.prometheus.serviceMonitor.enabled: true
+{{- end }}
+
+For more information, visit:
+  - Documentation: https://sentinel-ml.io/docs
+  - GitHub: https://github.com/sentinel-ml/sentinel

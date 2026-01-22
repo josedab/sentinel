@@ -1,0 +1,280 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sentinelmonitors.sentinel.io
+  labels:
+    app.kubernetes.io/name: sentinel
+    app.kubernetes.io/component: crd
+spec:
+  group: sentinel.io
+  names:
+    kind: SentinelMonitor
+    listKind: SentinelMonitorList
+    plural: sentinelmonitors
+    singular: sentinelmonitor
+    shortNames:
+      - smon
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - selector
+              properties:
+                selector:
+                  type: object
+                  description: Model selector for applying this monitor
+                  properties:
+                    matchLabels:
+                      type: object
+                      additionalProperties:
+                        type: string
+                    matchExpressions:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - key
+                          - operator
+                        properties:
+                          key:
+                            type: string
+                          operator:
+                            type: string
+                            enum:
+                              - In
+                              - NotIn
+                              - Exists
+                              - DoesNotExist
+                          values:
+                            type: array
+                            items:
+                              type: string
+                schedule:
+                  type: object
+                  description: Monitoring schedule configuration
+                  properties:
+                    interval:
+                      type: string
+                      description: Cron expression for monitoring
+                      default: "*/5 * * * *"
+                    timezone:
+                      type: string
+                      default: UTC
+                    suspend:
+                      type: boolean
+                      default: false
+                driftDetection:
+                  type: object
+                  description: Drift detection configuration
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    algorithms:
+                      type: object
+                      properties:
+                        numeric:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - ks_test
+                              - psi
+                              - js_divergence
+                          default:
+                            - ks_test
+                        categorical:
+                          type: array
+                          items:
+                            type: string
+                            enum:
+                              - chi_square
+                              - psi
+                          default:
+                            - chi_square
+                    thresholds:
+                      type: object
+                      properties:
+                        warning:
+                          type: number
+                          default: 0.1
+                        critical:
+                          type: number
+                          default: 0.2
+                    windowSize:
+                      type: integer
+                      description: Number of predictions to analyze
+                      default: 1000
+                      minimum: 100
+                dataQuality:
+                  type: object
+                  description: Data quality monitoring
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    checks:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          type:
+                            type: string
+                            enum:
+                              - null_ratio
+                              - outlier_ratio
+                              - schema_drift
+                              - cardinality_drift
+                          threshold:
+                            type: number
+                          feature:
+                            type: string
+                            description: Specific feature or * for all
+                performance:
+                  type: object
+                  description: Performance monitoring
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    metrics:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - latency_p50
+                          - latency_p95
+                          - latency_p99
+                          - throughput
+                          - error_rate
+                    slos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          metric:
+                            type: string
+                          target:
+                            type: number
+                          window:
+                            type: string
+                alerts:
+                  type: object
+                  description: Alert configuration
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    routes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          severity:
+                            type: string
+                            enum:
+                              - info
+                              - warning
+                              - critical
+                          channelRef:
+                            type: string
+                            description: Reference to SentinelAlertChannel
+                    grouping:
+                      type: object
+                      properties:
+                        groupBy:
+                          type: array
+                          items:
+                            type: string
+                        groupWait:
+                          type: string
+                          default: 30s
+                        groupInterval:
+                          type: string
+                          default: 5m
+                    inhibitions:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          sourceMatch:
+                            type: object
+                            additionalProperties:
+                              type: string
+                          targetMatch:
+                            type: object
+                            additionalProperties:
+                              type: string
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Active
+                    - Suspended
+                    - Error
+                targetModels:
+                  type: integer
+                  description: Number of models being monitored
+                lastRun:
+                  type: string
+                  format: date-time
+                nextRun:
+                  type: string
+                  format: date-time
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                observedGeneration:
+                  type: integer
+                  format: int64
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Status
+          type: string
+          jsonPath: .status.phase
+        - name: Models
+          type: integer
+          jsonPath: .status.targetModels
+        - name: Schedule
+          type: string
+          jsonPath: .spec.schedule.interval
+        - name: Last Run
+          type: string
+          jsonPath: .status.lastRun
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp

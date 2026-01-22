@@ -1,0 +1,4 @@
+# Kubernetes Operator dependencies
+kopf>=1.36.0
+kubernetes>=28.0.0
+aiohttp>=3.9.0

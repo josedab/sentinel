@@ -1,0 +1,313 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sentinelremediations.sentinel.io
+  labels:
+    app.kubernetes.io/name: sentinel
+    app.kubernetes.io/component: crd
+spec:
+  group: sentinel.io
+  names:
+    kind: SentinelRemediation
+    listKind: SentinelRemediationList
+    plural: sentinelremediations
+    singular: sentinelremediation
+    shortNames:
+      - srem
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - trigger
+                - action
+              properties:
+                trigger:
+                  type: object
+                  description: Conditions that trigger remediation
+                  properties:
+                    modelSelector:
+                      type: object
+                      properties:
+                        matchLabels:
+                          type: object
+                          additionalProperties:
+                            type: string
+                        matchExpressions:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              key:
+                                type: string
+                              operator:
+                                type: string
+                              values:
+                                type: array
+                                items:
+                                  type: string
+                    conditions:
+                      type: array
+                      description: Conditions to trigger remediation
+                      items:
+                        type: object
+                        required:
+                          - type
+                          - operator
+                          - value
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                              - drift_score
+                              - alert_severity
+                              - prediction_latency
+                              - error_rate
+                              - data_quality_score
+                          feature:
+                            type: string
+                            description: Specific feature (optional)
+                          operator:
+                            type: string
+                            enum:
+                              - gt
+                              - gte
+                              - lt
+                              - lte
+                              - eq
+                          value:
+                            type: string
+                          duration:
+                            type: string
+                            description: How long condition must be true
+                            default: 5m
+                    debounce:
+                      type: string
+                      description: Minimum time between remediations
+                      default: 15m
+                action:
+                  type: object
+                  description: Remediation action to take
+                  required:
+                    - type
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                        - scale_deployment
+                        - rollback_deployment
+                        - update_reference
+                        - disable_model
+                        - run_job
+                        - webhook
+                        - custom
+                    scaleDeployment:
+                      type: object
+                      properties:
+                        deploymentRef:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            namespace:
+                              type: string
+                        replicas:
+                          type: integer
+                          minimum: 0
+                        scaleUp:
+                          type: integer
+                          description: Number of replicas to add
+                        scaleDown:
+                          type: integer
+                          description: Number of replicas to remove
+                    rollbackDeployment:
+                      type: object
+                      properties:
+                        deploymentRef:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            namespace:
+                              type: string
+                        revision:
+                          type: integer
+                          description: Specific revision to rollback to
+                    updateReference:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                          enum:
+                            - latest_predictions
+                            - configmap
+                            - s3
+                        sourceRef:
+                          type: string
+                        windowSize:
+                          type: integer
+                          description: Number of recent predictions to use
+                          default: 10000
+                    disableModel:
+                      type: object
+                      properties:
+                        duration:
+                          type: string
+                          description: How long to disable model
+                        notifyChannels:
+                          type: array
+                          items:
+                            type: string
+                    runJob:
+                      type: object
+                      properties:
+                        jobTemplate:
+                          type: object
+                          x-kubernetes-preserve-unknown-fields: true
+                        ttlSecondsAfterFinished:
+                          type: integer
+                          default: 3600
+                    webhook:
+                      type: object
+                      properties:
+                        url:
+                          type: string
+                        urlSecretRef:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            key:
+                              type: string
+                        method:
+                          type: string
+                          default: POST
+                        bodyTemplate:
+                          type: string
+                        timeout:
+                          type: string
+                          default: 30s
+                    custom:
+                      type: object
+                      x-kubernetes-preserve-unknown-fields: true
+                approval:
+                  type: object
+                  description: Approval requirements
+                  properties:
+                    required:
+                      type: boolean
+                      default: false
+                    timeout:
+                      type: string
+                      description: Auto-approve after timeout
+                      default: 1h
+                    notifyChannels:
+                      type: array
+                      items:
+                        type: string
+                dryRun:
+                  type: boolean
+                  description: Log actions without executing
+                  default: false
+                notifications:
+                  type: object
+                  properties:
+                    onTrigger:
+                      type: array
+                      items:
+                        type: string
+                    onSuccess:
+                      type: array
+                      items:
+                        type: string
+                    onFailure:
+                      type: array
+                      items:
+                        type: string
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Active
+                    - Triggered
+                    - PendingApproval
+                    - Executing
+                    - Completed
+                    - Failed
+                    - Disabled
+                lastTriggered:
+                  type: string
+                  format: date-time
+                lastExecuted:
+                  type: string
+                  format: date-time
+                executionCount:
+                  type: integer
+                  format: int64
+                successCount:
+                  type: integer
+                  format: int64
+                failureCount:
+                  type: integer
+                  format: int64
+                lastResult:
+                  type: object
+                  properties:
+                    success:
+                      type: boolean
+                    message:
+                      type: string
+                    timestamp:
+                      type: string
+                      format: date-time
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      reason:
+                        type: string
+                      message:
+                        type: string
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Action
+          type: string
+          jsonPath: .spec.action.type
+        - name: Status
+          type: string
+          jsonPath: .status.phase
+        - name: Executions
+          type: integer
+          jsonPath: .status.executionCount
+        - name: Last Triggered
+          type: string
+          jsonPath: .status.lastTriggered
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp

@@ -1,0 +1,255 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sentinelmodels.sentinel.io
+  labels:
+    app.kubernetes.io/name: sentinel
+    app.kubernetes.io/component: crd
+spec:
+  group: sentinel.io
+  names:
+    kind: SentinelModel
+    listKind: SentinelModelList
+    plural: sentinelmodels
+    singular: sentinelmodel
+    shortNames:
+      - sm
+      - smodel
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - name
+                - features
+              properties:
+                name:
+                  type: string
+                  description: Human-readable model name
+                  minLength: 1
+                  maxLength: 255
+                description:
+                  type: string
+                  description: Model description
+                  maxLength: 1000
+                features:
+                  type: array
+                  description: List of model features
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - name
+                      - dataType
+                    properties:
+                      name:
+                        type: string
+                        description: Feature name
+                        minLength: 1
+                      dataType:
+                        type: string
+                        description: Feature data type
+                        enum:
+                          - numeric
+                          - categorical
+                          - text
+                          - embedding
+                      description:
+                        type: string
+                        description: Feature description
+                      constraints:
+                        type: object
+                        description: Feature constraints
+                        properties:
+                          min:
+                            type: number
+                          max:
+                            type: number
+                          categories:
+                            type: array
+                            items:
+                              type: string
+                          nullable:
+                            type: boolean
+                            default: false
+                monitoring:
+                  type: object
+                  description: Monitoring configuration
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    schedule:
+                      type: string
+                      description: Cron schedule for drift checks
+                      default: "*/5 * * * *"
+                    driftThresholds:
+                      type: object
+                      properties:
+                        warning:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                          default: 0.1
+                        critical:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                          default: 0.2
+                    algorithms:
+                      type: array
+                      description: Drift detection algorithms to use
+                      items:
+                        type: string
+                        enum:
+                          - ks_test
+                          - psi
+                          - js_divergence
+                          - chi_square
+                reference:
+                  type: object
+                  description: Reference data configuration
+                  properties:
+                    source:
+                      type: string
+                      description: Reference data source
+                      enum:
+                        - inline
+                        - configmap
+                        - secret
+                        - s3
+                        - gcs
+                    sourceRef:
+                      type: string
+                      description: Reference to data source
+                    updatePolicy:
+                      type: string
+                      description: How to handle reference updates
+                      enum:
+                        - manual
+                        - rolling
+                        - scheduled
+                      default: manual
+                alerts:
+                  type: object
+                  description: Alert configuration
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    channels:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - name
+                          - type
+                        properties:
+                          name:
+                            type: string
+                          type:
+                            type: string
+                            enum:
+                              - slack
+                              - email
+                              - pagerduty
+                              - webhook
+                          configRef:
+                            type: string
+                            description: Reference to channel config secret
+                    suppressions:
+                      type: array
+                      description: Alert suppression rules
+                      items:
+                        type: object
+                        properties:
+                          feature:
+                            type: string
+                          duration:
+                            type: string
+                          reason:
+                            type: string
+                metadata:
+                  type: object
+                  description: Custom metadata
+                  x-kubernetes-preserve-unknown-fields: true
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Pending
+                    - Ready
+                    - Monitoring
+                    - Degraded
+                    - Error
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - "True"
+                          - "False"
+                          - Unknown
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                lastDriftCheck:
+                  type: string
+                  format: date-time
+                driftStatus:
+                  type: string
+                  enum:
+                    - no_drift
+                    - warning
+                    - critical
+                    - unknown
+                predictionCount:
+                  type: integer
+                  format: int64
+                observedGeneration:
+                  type: integer
+                  format: int64
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Status
+          type: string
+          jsonPath: .status.phase
+        - name: Drift
+          type: string
+          jsonPath: .status.driftStatus
+        - name: Predictions
+          type: integer
+          jsonPath: .status.predictionCount
+        - name: Last Check
+          type: string
+          jsonPath: .status.lastDriftCheck
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp

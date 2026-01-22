@@ -1,0 +1,118 @@
+{{- if .Values.alertManager.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sentinel.fullname" . }}-alert-manager
+  labels:
+    {{- include "sentinel.labels" . | nindent 4 }}
+    app.kubernetes.io/component: alert-manager
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.alertManager.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "sentinel.alertManager.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+        {{- with .Values.commonAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "sentinel.alertManager.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "sentinel.serviceAccountName" . }}
+      securityContext:
+        {{- include "sentinel.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: alert-manager
+          securityContext:
+            {{- include "sentinel.containerSecurityContext" . | nindent 12 }}
+          image: {{ include "sentinel.image" (dict "repository" .Values.alertManager.image.repository "tag" .Values.alertManager.image.tag "Chart" .Chart "Values" .Values) }}
+          imagePullPolicy: {{ .Values.alertManager.image.pullPolicy }}
+          command:
+            - python
+            - -m
+            - sentinel.alerts.manager
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import sentinel; print('ok')"
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          env:
+            {{- include "sentinel.commonEnvVars" . | nindent 12 }}
+            - name: SENTINEL_ALERT_DEDUPLICATION_WINDOW
+              value: {{ .Values.alertManager.config.deduplicationWindow | quote }}
+            - name: SENTINEL_ALERT_RETENTION_DAYS
+              value: {{ .Values.alertManager.config.alertRetentionDays | quote }}
+            {{- if .Values.alertManager.channels.slack.enabled }}
+            - name: SENTINEL_SLACK_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sentinel.fullname" . }}-alerts
+                  key: slack-webhook-url
+            - name: SENTINEL_SLACK_CHANNEL
+              value: {{ .Values.alertManager.channels.slack.channel | quote }}
+            {{- end }}
+            {{- if .Values.alertManager.channels.email.enabled }}
+            - name: SENTINEL_SMTP_HOST
+              value: {{ .Values.alertManager.channels.email.smtpHost | quote }}
+            - name: SENTINEL_SMTP_PORT
+              value: {{ .Values.alertManager.channels.email.smtpPort | quote }}
+            - name: SENTINEL_EMAIL_FROM
+              value: {{ .Values.alertManager.channels.email.from | quote }}
+            {{- end }}
+            {{- if .Values.alertManager.channels.pagerduty.enabled }}
+            - name: SENTINEL_PAGERDUTY_ROUTING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sentinel.fullname" . }}-alerts
+                  key: pagerduty-routing-key
+            {{- end }}
+          resources:
+            {{- toYaml .Values.alertManager.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/sentinel
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "sentinel.fullname" . }}-config
+        - name: tmp
+          emptyDir: {}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.alertManager.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.alertManager.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.alertManager.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

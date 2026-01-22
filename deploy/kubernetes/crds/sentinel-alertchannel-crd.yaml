@@ -1,0 +1,311 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sentinelalertchannels.sentinel.io
+  labels:
+    app.kubernetes.io/name: sentinel
+    app.kubernetes.io/component: crd
+spec:
+  group: sentinel.io
+  names:
+    kind: SentinelAlertChannel
+    listKind: SentinelAlertChannelList
+    plural: sentinelalertchannels
+    singular: sentinelalertchannel
+    shortNames:
+      - sac
+      - salert
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  type: string
+                  description: Alert channel type
+                  enum:
+                    - slack
+                    - email
+                    - pagerduty
+                    - webhook
+                    - opsgenie
+                    - victorops
+                    - msteams
+                slack:
+                  type: object
+                  description: Slack configuration
+                  properties:
+                    webhookUrlSecretRef:
+                      type: object
+                      required:
+                        - name
+                        - key
+                      properties:
+                        name:
+                          type: string
+                        key:
+                          type: string
+                    channel:
+                      type: string
+                      description: Slack channel (overrides webhook default)
+                    username:
+                      type: string
+                      default: Sentinel
+                    iconEmoji:
+                      type: string
+                      default: ":warning:"
+                    templates:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                        body:
+                          type: string
+                email:
+                  type: object
+                  description: Email configuration
+                  properties:
+                    smtpHost:
+                      type: string
+                    smtpPort:
+                      type: integer
+                      default: 587
+                    smtpSecretRef:
+                      type: object
+                      description: Secret containing username and password
+                      properties:
+                        name:
+                          type: string
+                        usernameKey:
+                          type: string
+                          default: username
+                        passwordKey:
+                          type: string
+                          default: password
+                    from:
+                      type: string
+                    to:
+                      type: array
+                      items:
+                        type: string
+                    cc:
+                      type: array
+                      items:
+                        type: string
+                    tls:
+                      type: boolean
+                      default: true
+                    templates:
+                      type: object
+                      properties:
+                        subject:
+                          type: string
+                        body:
+                          type: string
+                pagerduty:
+                  type: object
+                  description: PagerDuty configuration
+                  properties:
+                    routingKeySecretRef:
+                      type: object
+                      required:
+                        - name
+                        - key
+                      properties:
+                        name:
+                          type: string
+                        key:
+                          type: string
+                    severity:
+                      type: string
+                      enum:
+                        - critical
+                        - error
+                        - warning
+                        - info
+                      default: error
+                    dedupKey:
+                      type: string
+                      description: Template for deduplication key
+                webhook:
+                  type: object
+                  description: Generic webhook configuration
+                  properties:
+                    url:
+                      type: string
+                    urlSecretRef:
+                      type: object
+                      description: Secret containing webhook URL
+                      properties:
+                        name:
+                          type: string
+                        key:
+                          type: string
+                    method:
+                      type: string
+                      enum:
+                        - POST
+                        - PUT
+                      default: POST
+                    headers:
+                      type: object
+                      additionalProperties:
+                        type: string
+                    headersSecretRef:
+                      type: object
+                      description: Secret containing headers (e.g., auth tokens)
+                      properties:
+                        name:
+                          type: string
+                    bodyTemplate:
+                      type: string
+                      description: Go template for request body
+                    timeout:
+                      type: string
+                      default: 10s
+                    retries:
+                      type: integer
+                      default: 3
+                opsgenie:
+                  type: object
+                  description: OpsGenie configuration
+                  properties:
+                    apiKeySecretRef:
+                      type: object
+                      required:
+                        - name
+                        - key
+                      properties:
+                        name:
+                          type: string
+                        key:
+                          type: string
+                    region:
+                      type: string
+                      enum:
+                        - us
+                        - eu
+                      default: us
+                    priority:
+                      type: string
+                      enum:
+                        - P1
+                        - P2
+                        - P3
+                        - P4
+                        - P5
+                      default: P3
+                    responders:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                              - team
+                              - user
+                              - escalation
+                              - schedule
+                          id:
+                            type: string
+                          name:
+                            type: string
+                msteams:
+                  type: object
+                  description: Microsoft Teams configuration
+                  properties:
+                    webhookUrlSecretRef:
+                      type: object
+                      required:
+                        - name
+                        - key
+                      properties:
+                        name:
+                          type: string
+                        key:
+                          type: string
+                    cardTemplate:
+                      type: string
+                      description: Adaptive card template
+                rateLimit:
+                  type: object
+                  description: Rate limiting configuration
+                  properties:
+                    maxAlerts:
+                      type: integer
+                      description: Maximum alerts per window
+                      default: 100
+                    window:
+                      type: string
+                      description: Rate limit window
+                      default: 1h
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Ready
+                    - Error
+                    - Degraded
+                lastAlert:
+                  type: string
+                  format: date-time
+                alertsSent:
+                  type: integer
+                  format: int64
+                alertsFailed:
+                  type: integer
+                  format: int64
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      reason:
+                        type: string
+                      message:
+                        type: string
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Type
+          type: string
+          jsonPath: .spec.type
+        - name: Status
+          type: string
+          jsonPath: .status.phase
+        - name: Alerts Sent
+          type: integer
+          jsonPath: .status.alertsSent
+        - name: Last Alert
+          type: string
+          jsonPath: .status.lastAlert
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
