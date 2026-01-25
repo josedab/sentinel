@@ -82,10 +82,12 @@ nav:
     - Monitoring: user-guide/monitoring.md
     - Alerting: user-guide/alerting.md
     - Dashboard: user-guide/dashboard.md
+    - CLI Tool: user-guide/cli.md
     - Performance Tuning: user-guide/performance-tuning.md
   - API Reference:
     - REST API: api-reference/rest-api.md
     - Python SDK: api-reference/sdk.md
+    - Go SDK: api-reference/go-sdk.md
     - Core Models: api-reference/models.md
     - Drift Detectors: api-reference/detectors.md
     - Versioning: api-reference/versioning.md

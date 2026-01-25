@@ -19,9 +19,14 @@ Sentinel is a production-ready framework for detecting data drift, feature drift
 - **Prediction Monitoring**: Output distribution and probability tracking
 - **REST API**: FastAPI-based API with OpenAPI documentation
 - **Python SDK**: Sync and async clients with decorators for automatic logging
+- **Go SDK**: Native Go client for Kubernetes-native deployments
+- **CLI Tool**: Full-featured command-line interface for ops workflows
+- **Prometheus Metrics**: Native `/metrics` endpoint for enterprise monitoring
+- **MLflow Integration**: Seamless integration with MLflow model registry
 - **Alerting**: Email, Slack, PagerDuty, and webhook integrations
 - **Dashboard**: Streamlit-based visualization dashboard
 - **Storage**: SQLite (MVP) with in-memory option for testing
+- **Docker Compose**: One-command quickstart with demo data
 
 ## Installation
 
@@ -35,13 +40,49 @@ pip install sentinel-ml[dashboard]
 # With alerting support
 pip install sentinel-ml[alerts]
 
+# With CLI support
+pip install sentinel-ml[cli]
+
+# With MLflow integration
+pip install sentinel-ml[mlflow]
+
+# With Prometheus metrics
+pip install sentinel-ml[metrics]
+
 # Full installation (including dev tools)
 pip install sentinel-ml[all]
 ```
 
+### Go SDK
+
+```bash
+go get github.com/sentinel-ml/sentinel-go
+```
+
 ## Quick Start
 
-### 1. Start the API Server
+### Docker Compose (Recommended)
+
+The fastest way to get started is with Docker Compose:
+
+```bash
+# Start Sentinel with demo data
+docker-compose --profile demo up
+
+# With Prometheus + Grafana monitoring
+docker-compose --profile demo --profile monitoring up
+```
+
+This starts:
+- Sentinel API on http://localhost:8000
+- Dashboard on http://localhost:8501
+- 3 demo models with simulated drift
+- Prometheus on http://localhost:9090 (with monitoring profile)
+- Grafana on http://localhost:3000 (with monitoring profile)
+
+### Manual Setup
+
+#### 1. Start the API Server
 
 ```bash
 # Using the CLI
@@ -126,6 +167,151 @@ sentinel-dashboard
 
 # Or with Streamlit
 streamlit run sentinel/dashboard/app.py
+```
+
+## CLI Tool
+
+Sentinel includes a powerful CLI for operational workflows:
+
+```bash
+# Initialize configuration
+sentinel init --api-url http://localhost:8000
+
+# Check connectivity
+sentinel doctor
+
+# List models
+sentinel models list
+
+# Get model details
+sentinel models get <model-id>
+
+# Check drift status
+sentinel drift status <model-id>
+
+# Trigger drift check
+sentinel drift check <model-id>
+
+# List alerts
+sentinel alerts list --unacknowledged
+
+# Acknowledge an alert
+sentinel alerts ack <alert-id>
+
+# View configuration
+sentinel config show
+```
+
+## Go SDK
+
+For Kubernetes-native deployments or Go applications:
+
+```go
+package main
+
+import (
+    "context"
+    "log"
+
+    sentinel "github.com/sentinel-ml/sentinel-go"
+)
+
+func main() {
+    client := sentinel.NewClient(
+        sentinel.WithBaseURL("http://localhost:8000"),
+        sentinel.WithAPIKey("your-api-key"),
+    )
+
+    ctx := context.Background()
+
+    // Register a model
+    model, err := client.RegisterModel(ctx, sentinel.RegisterModelInput{
+        Name:           "my-model",
+        PredictionType: "classification",
+        Features: []sentinel.FeatureInput{
+            {Name: "feature1", DataType: sentinel.DataTypeNumeric},
+            {Name: "feature2", DataType: sentinel.DataTypeCategorical},
+        },
+    })
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    // Log predictions
+    _, err = client.LogPrediction(ctx, sentinel.LogPredictionInput{
+        ModelID:    model.ID,
+        Features:   map[string]interface{}{"feature1": 1.5, "feature2": "A"},
+        Prediction: 1,
+    })
+
+    // Check drift status
+    status, err := client.GetDriftStatus(ctx, model.ID)
+    if err != nil && !sentinel.IsNotFound(err) {
+        log.Fatal(err)
+    }
+    log.Printf("Drift status: %s (score: %.4f)", status.OverallStatus, status.OverallScore)
+}
+```
+
+## Prometheus Metrics
+
+Sentinel exposes Prometheus metrics at `/metrics`:
+
+```bash
+curl http://localhost:8000/metrics
+```
+
+### Available Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `sentinel_predictions_total` | Counter | Total predictions logged |
+| `sentinel_drift_score` | Gauge | Current drift score per feature |
+| `sentinel_drift_status` | Gauge | Drift status (0=ok, 1=warning, 2=critical) |
+| `sentinel_alerts_total` | Gauge | Total alerts by severity |
+| `sentinel_models_total` | Gauge | Total registered models |
+| `sentinel_api_requests_total` | Counter | API requests by endpoint |
+| `sentinel_api_request_duration_seconds` | Histogram | API request latency |
+
+### Grafana Dashboard
+
+A pre-built Grafana dashboard is included at `deploy/docker/grafana/provisioning/dashboards/sentinel-overview.json`.
+
+## MLflow Integration
+
+Integrate Sentinel with your MLflow workflow:
+
+```python
+from sentinel.integrations.mlflow import (
+    MLflowIntegration,
+    MLflowModelMonitor,
+    SentinelMLflowCallback,
+    load_monitored_model,
+)
+
+# Sync models from MLflow registry to Sentinel
+integration = MLflowIntegration(
+    mlflow_tracking_uri="http://localhost:5000",
+    sentinel_client=sentinel_client,
+)
+synced_models = integration.sync_models(stage="Production")
+
+# Wrap MLflow model for automatic monitoring
+model = load_monitored_model(
+    "models:/fraud-detector/Production",
+    sentinel_client,
+    sample_rate=0.1,  # Track 10% of predictions
+)
+predictions = model.predict(X)  # Automatically tracked
+
+# Use callback during training
+callback = SentinelMLflowCallback(
+    sentinel_client=sentinel_client,
+    model_name="my-classifier",
+)
+with mlflow.start_run():
+    model.fit(X_train, y_train)
+    callback.on_training_end(X_train, y_train, model)  # Sets reference data
 ```
 
 ## Drift Detection Algorithms
@@ -466,6 +652,12 @@ mypy sentinel
 
 # Linting
 ruff check sentinel
+
+# Start demo environment
+docker-compose --profile demo up
+
+# Run Go SDK tests
+cd sdk/go && go test ./...
 ```
 
 ## License

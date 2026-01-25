@@ -1,4 +1,4 @@
-.PHONY: install install-dev lint format test test-cov test-unit test-integration clean docs docs-serve help
+.PHONY: install install-dev lint format test test-cov test-unit test-integration clean docs docs-serve help demo demo-up demo-down demo-monitoring go-test go-test-cov go-test-integration integration-test integration-test-all
 
 # Default target
 help:
@@ -13,9 +13,18 @@ help:
 	@echo "  test-cov         Run tests with coverage report"
 	@echo "  test-unit        Run unit tests only"
 	@echo "  test-integration Run integration tests only"
+	@echo "  go-test          Run Go SDK tests"
+	@echo "  go-test-cov      Run Go SDK tests with coverage"
+	@echo "  go-test-integration  Run Go SDK integration tests"
+	@echo "  integration-test Run Python integration tests"
+	@echo "  integration-test-all  Run all integration tests"
 	@echo "  clean            Remove build artifacts"
 	@echo "  docs             Build documentation"
 	@echo "  docs-serve       Serve documentation locally"
+	@echo "  demo             Start demo environment with sample data"
+	@echo "  demo-up          Start demo environment"
+	@echo "  demo-down        Stop demo environment"
+	@echo "  demo-monitoring  Start demo with Prometheus + Grafana"
 
 # Installation
 install:
@@ -76,3 +85,42 @@ run-api:
 
 run-dashboard:
 	streamlit run sentinel/dashboard/app.py
+
+# Demo environment
+demo: demo-up
+	@echo "Demo environment started!"
+	@echo "  API: http://localhost:8000"
+	@echo "  Dashboard: http://localhost:8501"
+
+demo-up:
+	docker-compose --profile demo up -d
+	@echo "Waiting for services to be ready..."
+	@sleep 5
+
+demo-down:
+	docker-compose --profile demo --profile monitoring down
+
+demo-monitoring:
+	docker-compose --profile demo --profile monitoring up -d
+	@echo "Demo environment with monitoring started!"
+	@echo "  API: http://localhost:8000"
+	@echo "  Dashboard: http://localhost:8501"
+	@echo "  Prometheus: http://localhost:9090"
+	@echo "  Grafana: http://localhost:3000 (admin/admin)"
+
+# Go SDK testing
+go-test:
+	cd sdk/go && go test ./... -v
+
+go-test-cov:
+	cd sdk/go && go test ./... -v -cover
+
+go-test-integration:
+	cd sdk/go && go test -tags=integration ./... -v
+
+# Integration tests
+integration-test:
+	pytest tests/integration/ -v
+
+integration-test-all: integration-test go-test-integration
+	@echo "All integration tests completed"
