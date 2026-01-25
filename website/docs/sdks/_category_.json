@@ -1,0 +1,8 @@
+{
+  "label": "SDKs",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "Client SDKs and CLI for interacting with Sentinel."
+  }
+}
