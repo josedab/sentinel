@@ -1,0 +1,139 @@
+/**
+ * CSS files with the .module.css suffix will be treated as CSS modules
+ * and scoped locally.
+ */
+
+.heroBanner {
+  padding: 4rem 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+@media screen and (max-width: 996px) {
+  .heroBanner {
+    padding: 2rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Code Showcase Section */
+.codeShowcase {
+  padding: 4rem 0;
+  background: var(--ifm-background-surface-color);
+}
+
+.codeShowcase ul {
+  text-align: left;
+  margin: 1.5rem 0;
+}
+
+.codeShowcase li {
+  margin-bottom: 0.5rem;
+}
+
+/* Metrics Section */
+.metricsSection {
+  padding: 4rem 0;
+  background: linear-gradient(180deg, var(--ifm-color-primary-lightest) 0%, var(--ifm-background-color) 100%);
+}
+
+.metricsSubtitle {
+  font-size: 1.2rem;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.metricCard {
+  padding: 2rem 1rem;
+  border-radius: 8px;
+  background: var(--ifm-background-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  height: 100%;
+}
+
+.metricNumber {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--ifm-color-primary);
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.metricLabel {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.metricCard p {
+  font-size: 0.9rem;
+  color: var(--ifm-color-emphasis-600);
+  margin: 0;
+}
+
+/* CTA Section */
+.ctaSection {
+  padding: 4rem 0;
+  background: var(--ifm-color-primary);
+  color: white;
+}
+
+.ctaSection h2 {
+  color: white;
+}
+
+.ctaSection p {
+  font-size: 1.2rem;
+  margin-bottom: 2rem;
+  opacity: 0.9;
+}
+
+.ctaButtons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ctaSection .button--outline {
+  color: white;
+  border-color: white;
+}
+
+.ctaSection .button--outline:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Dark mode adjustments */
+[data-theme='dark'] .metricsSection {
+  background: linear-gradient(180deg, var(--ifm-color-primary-darkest) 0%, var(--ifm-background-color) 100%);
+}
+
+[data-theme='dark'] .metricCard {
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+@media screen and (max-width: 996px) {
+  .codeShowcase .row {
+    flex-direction: column-reverse;
+  }
+
+  .codeShowcase .col--5,
+  .codeShowcase .col--7 {
+    max-width: 100%;
+    margin-bottom: 2rem;
+  }
+
+  .metricCard {
+    margin-bottom: 1rem;
+  }
+}
