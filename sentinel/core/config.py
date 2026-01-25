@@ -85,6 +85,14 @@ class DashboardConfig(BaseModel):
     refresh_interval_seconds: int = Field(default=30, ge=5)
 
 
+class MetricsConfig(BaseModel):
+    """Prometheus metrics configuration."""
+
+    enabled: bool = Field(default=True)
+    collect_interval_seconds: float = Field(default=30.0, ge=5.0, le=300.0)
+    include_process_metrics: bool = Field(default=False)
+
+
 class SentinelConfig(BaseModel):
     """Main Sentinel configuration."""
 
@@ -94,6 +102,7 @@ class SentinelConfig(BaseModel):
     monitoring: MonitoringConfig = Field(default_factory=MonitoringConfig)
     alerts: AlertConfig = Field(default_factory=AlertConfig)
     dashboard: DashboardConfig = Field(default_factory=DashboardConfig)
+    metrics: MetricsConfig = Field(default_factory=MetricsConfig)
 
     log_level: str = Field(default="INFO")
     debug: bool = Field(default=False)
@@ -167,6 +176,15 @@ class SentinelConfig(BaseModel):
             dashboard_values["api_url"] = api_url
         if dashboard_values:
             env_values["dashboard"] = DashboardConfig(**dashboard_values)
+
+        # Metrics settings
+        metrics_values: dict[str, Any] = {}
+        if metrics_enabled := os.getenv("SENTINEL_METRICS_ENABLED"):
+            metrics_values["enabled"] = metrics_enabled.lower() in ("true", "1", "yes")
+        if metrics_interval := os.getenv("SENTINEL_METRICS_COLLECT_INTERVAL"):
+            metrics_values["collect_interval_seconds"] = float(metrics_interval)
+        if metrics_values:
+            env_values["metrics"] = MetricsConfig(**metrics_values)
 
         # Top-level settings
         if log_level := os.getenv("SENTINEL_LOG_LEVEL"):
