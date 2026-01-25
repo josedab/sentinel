@@ -234,7 +234,7 @@ class StreamingPipeline:
                         "drift_detected": fr.drift_detected,
                         "method": fr.method,
                     }
-                    for fr in report.feature_reports
+                    for fr in report.feature_results
                 ],
             },
             headers={
@@ -253,7 +253,7 @@ class StreamingPipeline:
             topic=self.config.alerts_topic,
             key=alert.model_id,
             value={
-                "alert_id": alert.alert_id,
+                "alert_id": alert.id,
                 "model_id": alert.model_id,
                 "severity": alert.severity,
                 "title": alert.title,
@@ -442,7 +442,7 @@ class DriftEventProducer:
                 "overall_status": report.overall_status,
                 "overall_score": report.overall_score,
                 "feature_reports": [
-                    fr.model_dump() for fr in report.feature_reports
+                    fr.model_dump() for fr in report.feature_results
                 ],
             },
         )
@@ -503,7 +503,7 @@ class AlertProducer:
             topic=self.topic,
             key=alert.model_id,
             value={
-                "alert_id": alert.alert_id,
+                "alert_id": alert.id,
                 "model_id": alert.model_id,
                 "severity": alert.severity,
                 "title": alert.title,

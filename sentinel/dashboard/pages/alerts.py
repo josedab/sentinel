@@ -59,7 +59,7 @@ def render_alerts_page(api_client: Any) -> None:
         )
 
     # Build query params
-    params = {"limit": 50}
+    params: dict[str, int | str | bool] = {"limit": 50}
 
     if severity_filter != "All":
         params["severity"] = severity_filter.lower()

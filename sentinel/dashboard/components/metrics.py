@@ -1,15 +1,17 @@
 """Metric display components for the dashboard."""
 
-from typing import Any
+from typing import Any, Literal
 
 import streamlit as st
+
+DeltaColor = Literal["normal", "inverse", "off"]
 
 
 def metric_card(
     label: str,
     value: Any,
     delta: Any = None,
-    delta_color: str = "normal",
+    delta_color: DeltaColor = "normal",
     help_text: str | None = None,
 ) -> None:
     """Display a metric card.
