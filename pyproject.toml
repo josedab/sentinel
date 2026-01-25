@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Real-time ML monitoring platform for detecting data drift, feature drift, and prediction distribution changes"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "Sentinel Team" }
 ]
@@ -19,7 +19,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -28,7 +27,8 @@ classifiers = [
 ]
 
 dependencies = [
-    "fastapi>=0.100.0",
+    "fastapi>=0.109.0",
+    "starlette>=0.35.0",
     "uvicorn[standard]>=0.23.0",
     "pydantic>=2.0.0",
     "httpx>=0.25.0",
@@ -47,9 +47,20 @@ alerts = [
     "aiosmtplib>=3.0.0",
     "slack-sdk>=3.23.0",
 ]
+metrics = [
+    "prometheus_client>=0.19.0",
+]
+cli = [
+    "typer[all]>=0.9.0",
+    "rich>=13.0.0",
+    "pyyaml>=6.0.0",
+]
+mlflow = [
+    "mlflow>=2.8.0",
+]
 dev = [
-    "pytest>=7.0.0",
-    "pytest-asyncio>=0.21.0",
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.0",
     "pytest-cov>=4.0.0",
     "pytest-benchmark>=4.0.0",
     "mypy>=1.0.0",
@@ -71,7 +82,7 @@ docs = [
     "nbconvert>=7.0.0",
 ]
 all = [
-    "sentinel-ml[dashboard,alerts,dev,docs]",
+    "sentinel-ml[dashboard,alerts,metrics,cli,mlflow,dev,docs]",
 ]
 
 [project.urls]
@@ -80,6 +91,7 @@ Documentation = "https://sentinel-ml.readthedocs.io"
 Repository = "https://github.com/sentinel-ml/sentinel"
 
 [project.scripts]
+sentinel = "sentinel.cli:main"
 sentinel-api = "sentinel.api.app:main"
 sentinel-dashboard = "sentinel.dashboard.app:main"
 
@@ -92,14 +104,14 @@ testpaths = ["tests"]
 addopts = "-v --tb=short"
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.10"
 strict = true
 warn_return_any = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
 
 [tool.ruff]
-target-version = "py39"
+target-version = "py310"
 line-length = 100
 
 [tool.ruff.lint]

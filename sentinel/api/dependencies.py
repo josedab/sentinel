@@ -59,7 +59,7 @@ def get_sentinel_config() -> SentinelConfig:
 
 async def verify_api_key(
     x_api_key: Annotated[str | None, Header()] = None,
-    config: Annotated[SentinelConfig, Depends(get_sentinel_config)] = None,
+    config: Annotated[SentinelConfig, Depends(get_sentinel_config)] = None,  # type: ignore[arg-type]
 ) -> None:
     """Verify API key if configured.
 

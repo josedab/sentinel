@@ -24,6 +24,8 @@ from sentinel.exceptions import (
     StorageError,
     ValidationError,
 )
+from sentinel.sdk.client import SentinelClient
+from sentinel.sdk.async_client import AsyncSentinelClient
 
 __version__ = "0.1.0"
 
@@ -32,6 +34,9 @@ __all__ = [
     "__version__",
     # Config
     "SentinelConfig",
+    # SDK Clients
+    "SentinelClient",
+    "AsyncSentinelClient",
     # Models
     "Alert",
     "DriftReport",

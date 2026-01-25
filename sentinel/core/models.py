@@ -49,7 +49,7 @@ class Feature(BaseModel):
 class Prediction(BaseModel):
     """A single prediction record."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, protected_namespaces=())
 
     id: str = Field(default_factory=generate_uuid, description="Unique prediction ID")
     model_id: str = Field(..., description="Model identifier")
@@ -82,7 +82,7 @@ class DriftResult(BaseModel):
 class DriftReport(BaseModel):
     """Comprehensive drift report for a model."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, protected_namespaces=())
 
     id: str = Field(default_factory=generate_uuid, description="Report ID")
     model_id: str = Field(..., description="Model identifier")
@@ -121,7 +121,7 @@ class DriftReport(BaseModel):
 class Alert(BaseModel):
     """Alert notification record."""
 
-    model_config = ConfigDict(frozen=False)
+    model_config = ConfigDict(frozen=False, protected_namespaces=())
 
     id: str = Field(default_factory=generate_uuid, description="Alert ID")
     model_id: str = Field(..., description="Model identifier")
@@ -189,7 +189,7 @@ class ModelConfig(BaseModel):
 class ReferenceDataset(BaseModel):
     """Reference dataset for drift comparison."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, protected_namespaces=())
 
     id: str = Field(default_factory=generate_uuid, description="Dataset ID")
     model_id: str = Field(..., description="Model identifier")
