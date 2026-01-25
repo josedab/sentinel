@@ -51,6 +51,24 @@ services:
       - sentinel-network
 
   # =============================================================================
+  # Demo Data Seeder
+  # =============================================================================
+  demo-data:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    container_name: sentinel-demo-data
+    environment:
+      - SENTINEL_API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - sentinel-network
+    profiles:
+      - demo
+
+  # =============================================================================
   # Development Service (for local development)
   # =============================================================================
   dev:
