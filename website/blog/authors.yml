@@ -1,0 +1,7 @@
+sentinel-team:
+  name: Sentinel Team
+  title: ML Monitoring Platform
+  url: https://github.com/sentinel-ml
+  image_url: https://github.com/sentinel-ml.png
+  socials:
+    github: sentinel-ml

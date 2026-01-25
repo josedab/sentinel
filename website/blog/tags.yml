@@ -1,0 +1,19 @@
+release:
+  label: Release
+  permalink: /release
+  description: Release announcements and updates
+
+drift-detection:
+  label: Drift Detection
+  permalink: /drift-detection
+  description: Posts about data drift and model monitoring
+
+tutorial:
+  label: Tutorial
+  permalink: /tutorial
+  description: Step-by-step tutorials and guides
+
+announcement:
+  label: Announcement
+  permalink: /announcement
+  description: Project announcements
