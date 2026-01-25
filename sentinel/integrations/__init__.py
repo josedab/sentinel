@@ -34,3 +34,24 @@ __all__ = [
     "SentinelKerasCallback",
     "monitor_tensorflow_model",
 ]
+
+# MLflow integration (optional dependency)
+try:
+    from sentinel.integrations.mlflow import (
+        MLflowIntegration,
+        MLflowModelMonitor,
+        MLflowModelWrapper,
+        SentinelMLflowCallback,
+        load_monitored_model,
+    )
+
+    __all__.extend([
+        "MLflowIntegration",
+        "MLflowModelMonitor",
+        "MLflowModelWrapper",
+        "SentinelMLflowCallback",
+        "load_monitored_model",
+    ])
+except ImportError:
+    # MLflow not installed
+    pass
