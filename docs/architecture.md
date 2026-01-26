@@ -440,6 +440,307 @@ graph LR
     D --> J
 ```
 
+## Enterprise Architecture
+
+### LLM Monitoring Pipeline
+
+```mermaid
+sequenceDiagram
+    participant LLM as LLM Service
+    participant SDK as Sentinel SDK
+    participant EMB as Embedding Provider
+    participant API as REST API
+    participant S as Storage
+    participant D as Semantic Drift Detector
+    participant A as Alert Manager
+
+    LLM->>SDK: log_llm_prediction(prompt, response)
+    SDK->>EMB: get_embeddings(prompt, response)
+    EMB-->>SDK: Vector embeddings
+
+    SDK->>API: POST /predictions (with embeddings)
+    API->>S: save_prediction()
+    API-->>SDK: 200 OK
+
+    Note over API,D: Periodic semantic drift check
+    API->>S: get_reference_embeddings()
+    API->>S: get_recent_embeddings()
+    API->>D: detect_semantic_drift(ref, current)
+
+    D->>D: Compute centroid shift
+    D->>D: Compute embedding dispersion
+    D->>D: Compute cosine similarity distribution
+
+    alt Semantic Drift Detected
+        D-->>API: CRITICAL (style/content drift)
+        API->>A: send_alert()
+    end
+
+    API-->>LLM: SemanticDriftReport
+```
+
+### Multitenancy Isolation Model
+
+```mermaid
+graph TB
+    subgraph "API Gateway"
+        A[Request] --> B{Tenant ID?}
+        B --> C[TenantManager]
+    end
+
+    subgraph "Tenant Context"
+        C --> D[Tenant A Context]
+        C --> E[Tenant B Context]
+        C --> F[Tenant C Context]
+    end
+
+    subgraph "Resource Isolation"
+        D --> G[Models A]
+        D --> H[Storage A]
+        D --> I[Quotas A]
+
+        E --> J[Models B]
+        E --> K[Storage B]
+        E --> L[Quotas B]
+
+        F --> M[Models C]
+        F --> N[Storage C]
+        F --> O[Quotas C]
+    end
+
+    subgraph "RBAC Layer"
+        P[Permission Check] --> Q{Role?}
+        Q -->|Admin| R[Full Access]
+        Q -->|Operator| S[Write Access]
+        Q -->|Viewer| T[Read Access]
+        Q -->|Model Owner| U[Model Access]
+    end
+
+    D --> P
+    E --> P
+    F --> P
+```
+
+### Automated Remediation Workflow
+
+```mermaid
+sequenceDiagram
+    participant D as Drift Detector
+    participant E as Remediation Engine
+    participant T as Trigger Evaluator
+    participant A as Action Handler
+    participant N as Notification
+    participant U as Approver
+
+    D->>E: DriftReport (CRITICAL)
+
+    E->>T: Evaluate triggers
+    T->>T: Check DriftTrigger (score > 0.3)
+    T->>T: Check AlertTrigger (count > 3)
+    T-->>E: Triggered: update_reference rule
+
+    alt Approval Required
+        E->>N: Request approval
+        N->>U: Slack notification
+        U->>E: Approve
+
+        E->>A: Execute actions
+        A->>A: 1. Update reference data
+        A->>A: 2. Send notification
+        A-->>E: ActionResult (success)
+    else Auto-approved (timeout)
+        E->>A: Execute actions
+    else No Approval Needed
+        E->>A: Execute actions immediately
+    end
+
+    E->>N: Send completion notification
+    E->>E: Start cooldown timer
+```
+
+### Compliance & Audit Architecture
+
+```mermaid
+flowchart TB
+    subgraph "Event Sources"
+        A[Model Operations] --> E
+        B[Prediction Logging] --> E
+        C[Drift Detection] --> E
+        D[User Actions] --> E
+    end
+
+    E[AuditTrail] --> F{Event Filter}
+
+    F -->|Enabled Type| G[Event Processing]
+    F -->|Disabled Type| H[Skip]
+
+    G --> I[Add Checksum]
+    I --> J[Encrypt Sensitive Fields]
+    J --> K[Batch Buffer]
+
+    K -->|Buffer Full| L[Storage Writer]
+    K -->|Flush Interval| L
+
+    L --> M[(Primary Storage)]
+    L --> N[(Backup Storage)]
+
+    subgraph "Compliance Checking"
+        O[ComplianceChecker] --> P{Framework}
+        P -->|GDPR| Q[Privacy Checks]
+        P -->|SOC2| R[Security Checks]
+        P -->|HIPAA| S[Healthcare Checks]
+        P -->|EU AI Act| T[AI Governance Checks]
+    end
+
+    M --> O
+```
+
+### Complete Data Flow with Enterprise Features
+
+```mermaid
+flowchart LR
+    subgraph "Data Sources"
+        A[ML Pipeline]
+        B[LLM Service]
+        C[Batch Jobs]
+    end
+
+    subgraph "SDK Layer"
+        D[SentinelClient]
+        E[AsyncSentinelClient]
+        F[Framework Integrations]
+    end
+
+    subgraph "API Layer"
+        G[REST API]
+        H[Authentication]
+        I[Rate Limiting]
+    end
+
+    subgraph "Core Engine"
+        J[Storage]
+        K[Drift Detectors]
+        L[Semantic Detectors]
+        M[Alert Manager]
+    end
+
+    subgraph "Enterprise Features"
+        N[Remediation Engine]
+        O[Audit Trail]
+        P[Tenant Manager]
+        Q[RBAC]
+        R[Compliance Checker]
+    end
+
+    subgraph "Outputs"
+        S[Slack]
+        T[Email]
+        U[PagerDuty]
+        V[Webhook]
+        W[Grafana]
+    end
+
+    A --> D
+    B --> E
+    C --> F
+
+    D --> G
+    E --> G
+    F --> G
+
+    G --> H
+    H --> I
+    I --> J
+    I --> K
+    I --> L
+
+    K --> M
+    L --> M
+    K --> N
+    L --> N
+
+    M --> S
+    M --> T
+    M --> U
+    M --> V
+
+    J --> O
+    G --> O
+    O --> R
+
+    G --> P
+    P --> Q
+```
+
+## Extension Points
+
+Sentinel provides several extension points for customization:
+
+### Storage Backend
+
+```python
+from sentinel.storage.base import Storage
+
+class CustomStorage(Storage):
+    async def save_model(self, model: ModelConfig) -> ModelConfig:
+        # Custom implementation
+        pass
+
+    async def get_model(self, model_id: str) -> ModelConfig | None:
+        # Custom implementation
+        pass
+```
+
+### Drift Detector
+
+```python
+from sentinel.drift.base import DriftDetector
+
+class CustomDriftDetector(DriftDetector):
+    @property
+    def name(self) -> str:
+        return "custom_detector"
+
+    def detect(
+        self,
+        reference: np.ndarray,
+        current: np.ndarray,
+        feature_name: str,
+    ) -> DriftResult:
+        # Custom detection logic
+        pass
+```
+
+### Alert Channel
+
+```python
+from sentinel.alerts.base import AlertChannel
+
+class CustomAlertChannel(AlertChannel):
+    async def send(self, alert: Alert) -> bool:
+        # Custom sending logic
+        pass
+```
+
+### Remediation Action Handler
+
+```python
+from sentinel.remediation.actions import ActionHandler
+
+class CustomActionHandler(ActionHandler):
+    @property
+    def action_type(self) -> str:
+        return "custom_action"
+
+    async def execute(
+        self,
+        config: dict[str, Any],
+        context: dict[str, Any],
+    ) -> dict[str, Any]:
+        # Custom action implementation
+        pass
+```
+
 ## Next Steps
 
 - [Getting Started](getting-started/installation.md) - Set up Sentinel
