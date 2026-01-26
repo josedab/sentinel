@@ -16,12 +16,175 @@
   }
 }
 
+/* Badges */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.badges a {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.badges a:hover {
+  transform: translateY(-2px);
+}
+
+.badges img {
+  height: 20px;
+}
+
+/* Hero description */
+.heroDescription {
+  font-size: 1.2rem;
+  max-width: 700px;
+  margin: 0 auto 1.5rem;
+  opacity: 0.9;
+}
+
+/* Install command */
+.installCommand {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  font-family: var(--ifm-font-family-monospace);
+  gap: 1rem;
+}
+
+.commandText {
+  font-size: 1.1rem;
+  color: white;
+  background: transparent;
+}
+
+.copyButton {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.2s ease;
+}
+
+.copyButton:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
 .buttons {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 1rem;
+}
+
+/* Install Section */
+.installSection {
+  padding: 4rem 0;
+  background: var(--ifm-background-surface-color);
+}
+
+/* Architecture Section */
+.architectureSection {
+  padding: 4rem 0;
+}
+
+.architectureDiagram {
+  max-width: 900px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+
+.diagramSvg {
+  width: 100%;
+  height: auto;
+  min-height: 300px;
+}
+
+.diagramBox {
+  fill: var(--ifm-background-surface-color);
+  stroke: var(--ifm-color-emphasis-300);
+  stroke-width: 2;
+}
+
+.diagramBoxPrimary {
+  fill: var(--ifm-color-primary);
+  stroke: var(--ifm-color-primary-dark);
+  stroke-width: 2;
+}
+
+.diagramBoxSecondary {
+  fill: var(--ifm-color-primary-lightest);
+  stroke: var(--ifm-color-primary-light);
+  stroke-width: 2;
+}
+
+.diagramTitle {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--ifm-color-content);
+  text-anchor: middle;
+}
+
+.diagramTitlePrimary {
+  font-size: 16px;
+  font-weight: 700;
+  fill: white;
+  text-anchor: middle;
+}
+
+.diagramSubtext {
+  font-size: 11px;
+  fill: var(--ifm-color-emphasis-600);
+  text-anchor: middle;
+}
+
+.diagramSubtextPrimary {
+  font-size: 11px;
+  fill: rgba(255, 255, 255, 0.9);
+  text-anchor: middle;
+}
+
+.diagramLabel {
+  font-size: 11px;
+  fill: var(--ifm-color-emphasis-600);
+  text-anchor: middle;
+}
+
+.diagramArrow {
+  stroke: var(--ifm-color-emphasis-400);
+  stroke-width: 2;
+  fill: none;
+}
+
+.diagramArrowHead {
+  fill: var(--ifm-color-emphasis-400);
+}
+
+[data-theme='dark'] .diagramBox {
+  fill: var(--ifm-background-surface-color);
+  stroke: var(--ifm-color-emphasis-400);
+}
+
+[data-theme='dark'] .diagramBoxSecondary {
+  fill: var(--ifm-color-primary-darkest);
+  stroke: var(--ifm-color-primary-dark);
+}
+
+[data-theme='dark'] .diagramTitle {
+  fill: var(--ifm-color-content);
+}
+
+[data-theme='dark'] .diagramSubtext {
+  fill: var(--ifm-color-emphasis-500);
 }
 
 /* Code Showcase Section */
@@ -78,6 +241,82 @@
   margin: 0;
 }
 
+/* Comparison Section */
+.comparisonSection {
+  padding: 4rem 0;
+  background: var(--ifm-background-surface-color);
+}
+
+.comparisonCard {
+  padding: 2rem;
+  border-radius: 8px;
+  background: var(--ifm-background-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  height: 100%;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.comparisonCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+}
+
+.comparisonIcon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.comparisonCard h3 {
+  margin-bottom: 1rem;
+}
+
+.comparisonCard p {
+  color: var(--ifm-color-emphasis-700);
+  margin: 0;
+}
+
+/* Used By Section */
+.usedBySection {
+  padding: 4rem 0;
+}
+
+.usedBySubtitle {
+  color: var(--ifm-color-emphasis-600);
+  margin-bottom: 2rem;
+}
+
+.usedByLogos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3rem;
+}
+
+.usedByPlaceholder {
+  padding: 2rem 3rem;
+  border: 2px dashed var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  color: var(--ifm-color-emphasis-500);
+}
+
+.usedByPlaceholder span {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.usedByPlaceholder p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.usedByPlaceholder a {
+  color: var(--ifm-color-primary);
+}
+
 /* CTA Section */
 .ctaSection {
   padding: 4rem 0;
@@ -122,6 +361,20 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
+[data-theme='dark'] .comparisonCard {
+  background: var(--ifm-background-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme='dark'] .comparisonCard:hover {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='dark'] .usedByPlaceholder {
+  border-color: var(--ifm-color-emphasis-400);
+}
+
+/* Responsive adjustments */
 @media screen and (max-width: 996px) {
   .codeShowcase .row {
     flex-direction: column-reverse;
@@ -135,5 +388,33 @@
 
   .metricCard {
     margin-bottom: 1rem;
+  }
+
+  .comparisonCard {
+    margin-bottom: 1rem;
+  }
+
+  .architectureDiagram {
+    padding: 0 1rem;
+  }
+
+  .diagramSvg {
+    min-width: 600px;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .heroDescription {
+    font-size: 1rem;
+    padding: 0 1rem;
+  }
+
+  .installCommand {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .commandText {
+    font-size: 0.9rem;
   }
 }

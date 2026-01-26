@@ -479,6 +479,284 @@ if __name__ == "__main__":
     main()
 ```
 
+## PyTorchMonitor Class
+
+For comprehensive monitoring, use the `PyTorchMonitor` class:
+
+```python
+from sentinel.integrations.pytorch import PyTorchMonitor
+
+# Create monitor
+monitor = PyTorchMonitor(
+    model_id="fraud-detector-pytorch",
+    sentinel_client=client,
+    feature_names=["amount", "hour", "day_of_week", "category"],
+    track_gradients=True,  # Enable gradient tracking
+    sample_rate=0.1,       # Log 10% of inferences
+    batch_size=100,        # Buffer size before sending
+)
+
+# Use during training
+for epoch in range(num_epochs):
+    for batch_idx, (data, target) in enumerate(train_loader):
+        optimizer.zero_grad()
+        output = model(data)
+        loss = criterion(output, target)
+        loss.backward()
+        optimizer.step()
+
+        # Log training metrics
+        monitor.log_training(
+            epoch=epoch,
+            step=batch_idx,
+            loss=loss.item(),
+            metrics={"accuracy": accuracy},
+        )
+
+        # Log gradient statistics (if track_gradients=True)
+        grad_stats = monitor.log_gradients(model)
+
+# Flush remaining data
+monitor.flush()
+
+# Get statistics
+stats = monitor.get_stats()
+print(f"Total inferences: {stats['total_inferences']}")
+```
+
+### Configuration Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `model_id` | str | required | Model identifier in Sentinel |
+| `sentinel_client` | SentinelClient | None | Sentinel SDK client |
+| `feature_names` | list[str] | None | Names for input features |
+| `track_gradients` | bool | False | Track gradient statistics |
+| `sample_rate` | float | 1.0 | Fraction of inferences to track |
+| `batch_size` | int | 100 | Batch size for sending to Sentinel |
+
+## InferenceContext
+
+Use the context manager for precise inference timing:
+
+```python
+from sentinel.integrations.pytorch import PyTorchMonitor
+
+monitor = PyTorchMonitor(
+    model_id="my-model",
+    sentinel_client=client,
+)
+
+# Track inference with automatic timing
+with monitor.track_inference() as ctx:
+    # Prepare input
+    input_tensor = torch.tensor([[1.0, 2.0, 3.0]])
+
+    # Run inference
+    output = model(input_tensor)
+
+    # Capture inputs/outputs for logging
+    ctx.capture(input_tensor, output)
+
+# Access the inference record
+if ctx.record:
+    print(f"Latency: {ctx.record.latency_ms:.2f}ms")
+    print(f"Input shape: {ctx.record.inputs['shape']}")
+    print(f"Output shape: {ctx.record.outputs['shape']}")
+```
+
+## Automatic Hook-Based Monitoring
+
+Register forward hooks for automatic inference tracking:
+
+```python
+# Register hooks on the model
+monitor.register_hooks(model)
+
+# Now all forward passes are automatically tracked
+for batch in dataloader:
+    output = model(batch)  # Automatically logged via hooks
+
+# Remove hooks when done
+monitor.remove_hooks()
+```
+
+This is useful for monitoring models in complex pipelines where you can't easily wrap the forward call.
+
+## Gradient Monitoring
+
+Track gradient statistics during training:
+
+```python
+monitor = PyTorchMonitor(
+    model_id="my-model",
+    sentinel_client=client,
+    track_gradients=True,
+)
+
+for epoch in range(epochs):
+    for batch in dataloader:
+        loss = train_step(model, batch)
+        loss.backward()
+
+        # Log gradient stats after backward pass
+        grad_stats = monitor.log_gradients(model)
+
+        # grad_stats contains per-layer statistics:
+        # {
+        #     "layer1.weight": {"mean": 0.001, "std": 0.05, "norm": 2.3},
+        #     "layer1.bias": {"mean": 0.0002, "std": 0.01, "norm": 0.5},
+        #     ...
+        # }
+
+        optimizer.step()
+```
+
+## Log Inference Manually
+
+For fine-grained control:
+
+```python
+import time
+
+# Manual inference logging
+start = time.perf_counter()
+output = model(input_tensor)
+latency_ms = (time.perf_counter() - start) * 1000
+
+record = monitor.log_inference(
+    inputs=input_tensor,
+    outputs=output,
+    latency_ms=latency_ms,
+    metadata={
+        "batch_id": "batch-123",
+        "request_source": "api",
+    },
+)
+
+if record:  # None if sampled out
+    print(f"Logged inference: {record.inference_id}")
+```
+
+## SentinelCallback for PyTorch Lightning
+
+The `SentinelCallback` integrates with PyTorch Lightning's training loop:
+
+```python
+from sentinel.integrations.pytorch import SentinelCallback
+
+# Create callback with all options
+callback = SentinelCallback(
+    model_id="lightning-model",
+    sentinel_client=client,
+    log_every_n_steps=50,   # Log every 50 training steps
+    log_gradients=True,     # Also log gradient statistics
+)
+
+# Use with Lightning Trainer
+trainer = pl.Trainer(
+    max_epochs=10,
+    callbacks=[callback],
+)
+
+trainer.fit(model, train_dataloader)
+```
+
+### Callback Events
+
+The callback handles these events:
+- `on_train_batch_end` - Logs training metrics (loss, custom metrics)
+- `on_train_epoch_end` - Flushes buffered data
+- `on_train_end` - Final flush
+
+## monitor_pytorch_model Decorator
+
+Automatically add monitoring to a model class:
+
+```python
+from sentinel.integrations.pytorch import monitor_pytorch_model
+
+@monitor_pytorch_model(
+    model_id="fraud-net",
+    sentinel_client=client,
+    sample_rate=0.5,
+)
+class FraudNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.layers = nn.Sequential(
+            nn.Linear(4, 64),
+            nn.ReLU(),
+            nn.Linear(64, 2),
+        )
+
+    def forward(self, x):
+        return self.layers(x)
+
+# Every forward call is automatically monitored
+model = FraudNet()
+output = model(input_tensor)  # Automatically tracked
+
+# Access the monitor if needed
+model._sentinel_monitor.get_stats()
+```
+
+## Data Classes
+
+### TrainingMetrics
+
+Returned when logging training metrics:
+
+```python
+from sentinel.integrations.pytorch import TrainingMetrics
+
+record: TrainingMetrics = monitor.log_training(epoch=1, step=100, loss=0.5)
+print(f"Epoch: {record.epoch}")
+print(f"Step: {record.step}")
+print(f"Loss: {record.loss}")
+print(f"Metrics: {record.metrics}")
+print(f"Timestamp: {record.timestamp}")
+```
+
+### InferenceRecord
+
+Returned when logging inferences:
+
+```python
+from sentinel.integrations.pytorch import InferenceRecord
+
+record: InferenceRecord = monitor.log_inference(inputs, outputs)
+if record:
+    print(f"ID: {record.inference_id}")
+    print(f"Inputs: {record.inputs}")  # Contains shape, dtype, mean, std, min, max
+    print(f"Outputs: {record.outputs}")
+    print(f"Latency: {record.latency_ms}ms")
+```
+
+## High-Volume Inference
+
+For high-throughput production systems:
+
+```python
+# Use low sample rate
+monitor = PyTorchMonitor(
+    model_id="high-volume-model",
+    sentinel_client=client,
+    sample_rate=0.01,  # Log only 1% of inferences
+    batch_size=500,    # Larger batches for efficiency
+)
+
+# Or use async client for non-blocking logging
+from sentinel.sdk import AsyncSentinelClient
+
+async_client = AsyncSentinelClient("http://localhost:8000")
+monitor = PyTorchMonitor(
+    model_id="async-model",
+    sentinel_client=async_client,
+    sample_rate=0.1,
+)
+```
+
 ## Next Steps
 
 - [MLflow Integration](/docs/guides/mlflow-integration) - Model registry integration

@@ -158,16 +158,20 @@ const config: Config = {
           title: 'Community',
           items: [
             {
+              label: 'Contributing',
+              to: '/docs/community/contributing',
+            },
+            {
+              label: 'Code of Conduct',
+              to: '/docs/community/code-of-conduct',
+            },
+            {
               label: 'GitHub Discussions',
               href: 'https://github.com/sentinel-ml/sentinel/discussions',
             },
             {
               label: 'Discord',
               href: 'https://discord.gg/sentinel-ml',
-            },
-            {
-              label: 'Twitter',
-              href: 'https://twitter.com/sentinel_ml',
             },
           ],
         },
@@ -177,6 +181,10 @@ const config: Config = {
             {
               label: 'Blog',
               to: '/blog',
+            },
+            {
+              label: 'Changelog',
+              to: '/docs/community/changelog',
             },
             {
               label: 'GitHub',

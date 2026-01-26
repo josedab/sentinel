@@ -386,6 +386,153 @@ sentinel_model = sentinel.get_model(model_id)
 print([f.name for f in sentinel_model.features])
 ```
 
+## MLflowIntegration Class
+
+The central integration manager provides bidirectional sync between MLflow and Sentinel:
+
+```python
+from sentinel.integrations.mlflow import MLflowIntegration
+
+integration = MLflowIntegration(
+    mlflow_tracking_uri="http://localhost:5000",
+    sentinel_client=sentinel,
+    auto_register=True,      # Automatically register new models
+    model_name_prefix="ml-", # Prefix for Sentinel model names
+)
+
+# Sync production models
+synced = integration.sync_models(stage="Production")
+
+# Sync specific models by name filter
+synced = integration.sync_models(name_filter="fraud")
+
+# Get model info
+info = integration.get_model_info("my-model")
+print(f"Sentinel ID: {info.sentinel_model_id}")
+
+# Get drift status for MLflow model
+status = integration.get_drift_status("my-model")
+
+# Log drift back to MLflow
+integration.log_drift_to_mlflow("my-model", run_id="abc123")
+```
+
+### MLflowModelInfo
+
+Information about a synced MLflow model:
+
+```python
+from sentinel.integrations.mlflow import MLflowModelInfo
+
+# Returned by sync_models()
+for model_info in synced:
+    print(f"MLflow name: {model_info.name}")
+    print(f"Version: {model_info.version}")
+    print(f"Stage: {model_info.stage}")
+    print(f"Sentinel ID: {model_info.sentinel_model_id}")
+    print(f"Run ID: {model_info.run_id}")
+```
+
+## MLflowModelMonitor Class
+
+For detailed monitoring control:
+
+```python
+from sentinel.integrations.mlflow import MLflowModelMonitor
+
+monitor = MLflowModelMonitor(
+    mlflow_model_name="fraud-detector",
+    sentinel_client=sentinel,
+    sentinel_model_id=None,   # Auto-resolved from name
+    feature_names=["age", "income", "score"],
+    sample_rate=0.1,          # Log 10% of predictions
+    batch_size=100,           # Buffer size
+)
+
+# Track individual predictions
+pred_id = monitor.track_prediction(
+    features={"age": 35, "income": 65000},
+    prediction=1,
+    probabilities=[0.2, 0.8],
+    metadata={"request_id": "req-123"},
+)
+
+# Get monitoring stats
+stats = monitor.get_stats()
+print(f"Total: {stats['total_predictions']}")
+print(f"Tracked: {stats['tracked_predictions']}")
+
+# Flush buffered predictions
+monitor.flush()
+```
+
+## SentinelMLflowCallback Class
+
+Advanced callback options:
+
+```python
+from sentinel.integrations.mlflow import SentinelMLflowCallback
+
+callback = SentinelMLflowCallback(
+    sentinel_client=sentinel,
+    model_name="my-classifier",
+    auto_set_reference=True,  # Auto-set reference data
+    auto_register=True,       # Auto-register model
+    feature_names=["f1", "f2", "f3"],  # Optional feature names
+)
+
+# Use during training
+callback.on_training_start(X_train, y_train)
+
+# ... training ...
+
+callback.on_training_end(X_train, y_train, model)
+
+# Access Sentinel model ID
+print(f"Sentinel model ID: {callback.model_id}")
+```
+
+## Full API Reference
+
+### MLflowIntegration
+
+| Method | Description |
+|--------|-------------|
+| `sync_models(stage, name_filter)` | Sync models from registry |
+| `get_model_info(name)` | Get info for synced model |
+| `get_drift_status(name)` | Get drift status from Sentinel |
+| `log_drift_to_mlflow(name, run_id)` | Log drift metrics to MLflow |
+
+### MLflowModelMonitor
+
+| Method | Description |
+|--------|-------------|
+| `track_prediction(features, prediction, ...)` | Track a prediction |
+| `wrap(model)` | Wrap model for auto-tracking |
+| `flush()` | Send buffered predictions |
+| `get_stats()` | Get monitoring statistics |
+
+### MLflowModelWrapper
+
+| Method | Description |
+|--------|-------------|
+| `predict(data, params)` | Make prediction and track |
+
+### SentinelMLflowCallback
+
+| Method | Description |
+|--------|-------------|
+| `on_training_start(X, y)` | Called at training start |
+| `on_training_end(X, y, model)` | Called at training end |
+| `model_id` | Property to get Sentinel model ID |
+
+### Utility Functions
+
+| Function | Description |
+|----------|-------------|
+| `load_monitored_model(uri, client, rate)` | Load and wrap MLflow model |
+| `log_drift_to_mlflow(report)` | Log drift report to MLflow |
+
 ## Next Steps
 
 - [Prometheus/Grafana](/docs/guides/prometheus-grafana) - Metrics visualization

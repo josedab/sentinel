@@ -356,6 +356,172 @@ if __name__ == "__main__":
     main()
 ```
 
+## SklearnMonitor Class
+
+For more control over monitoring, use the `SklearnMonitor` class directly:
+
+```python
+from sentinel.integrations.sklearn import SklearnMonitor
+
+# Create monitor
+monitor = SklearnMonitor(
+    model_id="my-classifier",
+    sentinel_client=client,
+    feature_names=["age", "income", "tenure_months", "contract_type"],
+    track_probabilities=True,
+    sample_rate=0.1,  # Log 10% of predictions
+    batch_size=100,   # Buffer size before sending
+)
+
+# Track individual predictions
+monitor.track_prediction(
+    X=X_single,
+    prediction=prediction,
+    probabilities=probabilities,
+    metadata={"request_id": "req-123"},
+)
+
+# Get monitoring statistics
+stats = monitor.get_stats()
+print(f"Total predictions: {stats['total_predictions']}")
+print(f"Tracked: {stats['tracked_predictions']}")
+
+# Manually flush buffered predictions
+monitor.flush()
+```
+
+### Configuration Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `model_id` | str | required | Model identifier in Sentinel |
+| `sentinel_client` | SentinelClient | None | Sentinel SDK client |
+| `feature_names` | list[str] | None | Names for feature columns |
+| `track_probabilities` | bool | True | Track class probabilities |
+| `sample_rate` | float | 1.0 | Fraction of predictions to track (0-1) |
+| `batch_size` | int | 100 | Batch size for sending to Sentinel |
+
+### Set Reference Data
+
+Set reference data from training set for drift detection:
+
+```python
+# Set reference data from training set
+monitor.set_reference_data(X_train, y_train)
+```
+
+## SklearnModelWrapper
+
+Wrap any sklearn model for automatic prediction tracking:
+
+```python
+from sentinel.integrations.sklearn import SklearnMonitor, SklearnModelWrapper
+
+# Create monitor
+monitor = SklearnMonitor(
+    model_id="churn-classifier",
+    sentinel_client=client,
+    feature_names=["age", "income", "score"],
+)
+
+# Wrap the model
+wrapped = SklearnModelWrapper(clf, monitor)
+
+# Or use monitor.wrap() shorthand
+wrapped = monitor.wrap(clf)
+
+# Use like normal sklearn model
+predictions = wrapped.predict(X_test)        # Automatically tracked
+probabilities = wrapped.predict_proba(X_test)  # Automatically tracked
+
+# Can also fit and automatically set reference data
+wrapped = monitor.wrap(RandomForestClassifier())
+wrapped.fit(X_train, y_train)  # Trains and sets reference data
+```
+
+### Wrapper Methods
+
+The wrapper delegates all methods to the underlying model but intercepts:
+
+- `predict()` - Makes prediction and tracks with probabilities (if available)
+- `predict_proba()` - Makes probability prediction and tracks
+- `fit()` - Fits model and automatically sets reference data
+
+## monitor_sklearn_model Decorator
+
+Use the decorator to automatically wrap model creation:
+
+```python
+from sentinel.integrations.sklearn import monitor_sklearn_model
+
+# Decorate a model factory function
+@monitor_sklearn_model(
+    model_id="churn-classifier",
+    sentinel_client=client,
+    feature_names=["age", "income", "score"],
+    sample_rate=1.0,
+)
+def create_classifier():
+    clf = RandomForestClassifier(n_estimators=100)
+    clf.fit(X_train, y_train)
+    return clf
+
+# Returns wrapped model with monitoring
+model = create_classifier()
+predictions = model.predict(X_test)  # Automatically tracked
+```
+
+You can also decorate a model directly:
+
+```python
+# Train model first
+clf = RandomForestClassifier().fit(X_train, y_train)
+
+# Apply decorator to wrap it
+@monitor_sklearn_model("my-model", client)
+def get_model():
+    return clf
+
+wrapped = get_model()
+```
+
+## Sampling Strategies
+
+For high-volume systems, use sampling to reduce overhead:
+
+```python
+# Sample 10% of predictions
+monitor = SklearnMonitor(
+    model_id="high-volume-model",
+    sentinel_client=client,
+    sample_rate=0.1,
+)
+
+# Track all predictions - only 10% will be logged
+for features in production_requests:
+    pred = clf.predict([features])
+    monitor.track_prediction([features], pred)
+```
+
+## PredictionRecord
+
+Each tracked prediction creates a `PredictionRecord`:
+
+```python
+from sentinel.integrations.sklearn import PredictionRecord
+
+# Returned when tracking
+record = monitor.track_prediction(X, prediction)
+
+if record:  # None if sampled out
+    print(f"Prediction ID: {record.prediction_id}")
+    print(f"Model ID: {record.model_id}")
+    print(f"Features: {record.features}")
+    print(f"Prediction: {record.prediction}")
+    print(f"Timestamp: {record.timestamp}")
+    print(f"Probabilities: {record.probabilities}")
+```
+
 ## Next Steps
 
 - [PyTorch Integration](/docs/guides/pytorch-integration) - Monitor deep learning models
