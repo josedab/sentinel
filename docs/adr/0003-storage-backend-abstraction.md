@@ -128,11 +128,26 @@ config = SentinelConfig(
 
 *Note: Planned as optional advanced storage backend.*
 
+## Implementation Status
+
+*Updated: 2024-05-01*
+
+The following backends have been implemented since this ADR was written:
+
+| Backend | Status | Notes |
+|---------|--------|-------|
+| MemoryStorage | ✅ Implemented | For testing |
+| SQLiteStorage | ✅ Implemented | Default, WAL mode |
+| PostgresStorage | ✅ Implemented | Production, asyncpg driver |
+| TimescaleStorage | ✅ Implemented | Time-series optimized |
+| CacheStorage | ✅ Implemented | Wraps other backends with caching |
+| OptimizedStorage | ✅ Implemented | Connection pooling, batch operations |
+
 ## Future Extensions
 
 The abstraction supports planned additions:
-- PostgreSQL/MySQL for shared deployments
-- Redis for caching layer
+- ~~PostgreSQL/MySQL for shared deployments~~ *(Implemented)*
+- ~~Redis for caching layer~~ *(CacheStorage implemented)*
 - ClickHouse for analytics queries
 - S3/GCS for large reference datasets
 
