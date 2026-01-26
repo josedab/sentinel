@@ -1,0 +1,97 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e40af"/>
+      <stop offset="50%" style="stop-color:#3b82f6"/>
+      <stop offset="100%" style="stop-color:#60a5fa"/>
+    </linearGradient>
+    <linearGradient id="cardGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.15"/>
+      <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0.05"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bgGradient)"/>
+
+  <!-- Decorative pattern -->
+  <g opacity="0.1">
+    <circle cx="100" cy="100" r="200" fill="white"/>
+    <circle cx="1100" cy="530" r="250" fill="white"/>
+    <circle cx="900" cy="50" r="100" fill="white"/>
+  </g>
+
+  <!-- Main content card -->
+  <rect x="60" y="60" width="1080" height="510" rx="24" fill="url(#cardGradient)" stroke="white" stroke-opacity="0.2" stroke-width="2"/>
+
+  <!-- Logo/Icon area -->
+  <g transform="translate(120, 140)">
+    <!-- Shield icon representing "Sentinel" -->
+    <path d="M60 0L120 30V75C120 120 90 150 60 165C30 150 0 120 0 75V30L60 0Z" fill="white" fill-opacity="0.9"/>
+    <path d="M60 15L105 38V75C105 110 82 135 60 148C38 135 15 110 15 75V38L60 15Z" fill="#3b82f6"/>
+    <!-- Checkmark inside shield -->
+    <path d="M45 75L55 85L80 55" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- Title -->
+  <text x="280" y="200" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="72" font-weight="800" fill="white">
+    Sentinel
+  </text>
+
+  <!-- Tagline -->
+  <text x="280" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="32" font-weight="400" fill="white" fill-opacity="0.9">
+    Real-time ML Monitoring Platform
+  </text>
+
+  <!-- Features list -->
+  <g transform="translate(280, 320)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" fill="white" fill-opacity="0.85">
+    <g transform="translate(0, 0)">
+      <circle cx="8" cy="-8" r="6" fill="#22c55e"/>
+      <text x="25" y="0">Drift Detection</text>
+    </g>
+    <g transform="translate(250, 0)">
+      <circle cx="8" cy="-8" r="6" fill="#22c55e"/>
+      <text x="25" y="0">Real-time Alerts</text>
+    </g>
+    <g transform="translate(500, 0)">
+      <circle cx="8" cy="-8" r="6" fill="#22c55e"/>
+      <text x="25" y="0">Python &amp; Go SDKs</text>
+    </g>
+    <g transform="translate(0, 50)">
+      <circle cx="8" cy="-8" r="6" fill="#22c55e"/>
+      <text x="25" y="0">Prometheus Metrics</text>
+    </g>
+    <g transform="translate(280, 50)">
+      <circle cx="8" cy="-8" r="6" fill="#22c55e"/>
+      <text x="25" y="0">Self-hosted</text>
+    </g>
+    <g transform="translate(470, 50)">
+      <circle cx="8" cy="-8" r="6" fill="#22c55e"/>
+      <text x="25" y="0">Open Source</text>
+    </g>
+  </g>
+
+  <!-- Install command -->
+  <g transform="translate(280, 450)">
+    <rect width="500" height="50" rx="8" fill="black" fill-opacity="0.3"/>
+    <text x="20" y="33" font-family="monospace, 'Courier New'" font-size="22" fill="white">
+      $ pip install sentinel-ml
+    </text>
+  </g>
+
+  <!-- URL -->
+  <text x="840" y="475" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20" fill="white" fill-opacity="0.7">
+    github.com/sentinel-ml/sentinel
+  </text>
+
+  <!-- Decorative drift chart visualization -->
+  <g transform="translate(850, 140)" opacity="0.6">
+    <rect width="260" height="160" rx="12" fill="white" fill-opacity="0.1"/>
+    <!-- Chart lines -->
+    <polyline points="20,120 60,100 100,110 140,80 180,90 220,40" stroke="#22c55e" stroke-width="3" fill="none"/>
+    <polyline points="20,130 60,125 100,120 140,140 180,135 220,145" stroke="#f59e0b" stroke-width="3" fill="none" stroke-dasharray="5,5"/>
+    <!-- Labels -->
+    <text x="130" y="25" font-family="system-ui" font-size="14" fill="white" text-anchor="middle">Drift Detection</text>
+  </g>
+</svg>
