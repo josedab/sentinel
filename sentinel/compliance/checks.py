@@ -2,6 +2,52 @@
 
 This module provides compliance checking capabilities
 for model fairness, bias detection, and regulatory requirements.
+
+Supported regulatory frameworks:
+    - GDPR: EU General Data Protection Regulation
+    - CCPA: California Consumer Privacy Act
+    - SOC2: Service Organization Control 2
+    - HIPAA: Health Insurance Portability and Accountability Act
+    - EU AI Act: European Union Artificial Intelligence Act
+    - SR 11-7: Federal Reserve Model Risk Management
+    - ISO 27001: Information Security Management
+
+Compliance categories:
+    - Fairness: Demographic parity, equalized odds
+    - Bias: Prediction distribution analysis
+    - Data Privacy: PII detection, retention policies
+    - Model Governance: Versioning, approval workflows
+    - Documentation: Model cards, descriptions
+    - Performance: Drift monitoring
+    - Security: Access control
+
+Quick Start:
+    Run compliance checks for a model::
+
+        from sentinel.compliance.checks import ComplianceChecker, RegulatoryFramework
+
+        checker = ComplianceChecker(storage)
+
+        # Run all GDPR-related checks
+        results = await checker.check_model(
+            model_id="fraud-detector",
+            framework=RegulatoryFramework.GDPR,
+        )
+
+        # Get compliance score
+        score = await checker.get_compliance_score(
+            model_id="fraud-detector",
+            framework=RegulatoryFramework.GDPR,
+        )
+        print(f"GDPR compliance: {score['score']:.1f}%")
+
+    Run fairness checks with predictions::
+
+        results = await checker.check_model(
+            model_id="loan-approval",
+            predictions=predictions,
+            sensitive_attribute=gender_labels,
+        )
 """
 
 import logging
