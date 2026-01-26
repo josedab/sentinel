@@ -1,7 +1,95 @@
 """Remediation engine for automated responses.
 
 This module contains the core engine that evaluates triggers
-and executes remediation actions.
+and executes remediation actions in response to drift, alerts,
+or metric conditions.
+
+Trigger Types:
+    - drift: Triggers on drift score exceeding threshold
+    - alert: Triggers on alert count/severity
+    - metric: Triggers on custom metric conditions
+
+Key Features:
+    - Approval workflows for critical actions
+    - Cooldown periods to prevent action storms
+    - Rate limiting per rule
+    - Dry-run mode for testing
+    - Notifications on trigger, success, and failure
+
+Quick Start:
+    Create and run the remediation engine::
+
+        from sentinel.remediation.engine import (
+            RemediationEngine,
+            RemediationRule,
+            RemediationAction,
+        )
+        from sentinel.remediation.actions import create_action_registry
+
+        # Create action registry
+        registry = create_action_registry(
+            sentinel_client=sentinel,
+            alert_manager=alerts,
+        )
+
+        # Create engine
+        engine = RemediationEngine(
+            storage=storage,
+            action_registry=registry,
+            notification_handler=send_notification,
+        )
+
+        # Register a rule
+        rule = RemediationRule(
+            rule_id="auto-update-on-drift",
+            name="Auto Update Reference on Critical Drift",
+            trigger_type="drift",
+            trigger_config={"threshold": 0.3, "status": "critical"},
+            model_selector={"matchLabels": {"env": "production"}},
+            actions=[
+                RemediationAction(
+                    action_type="notify",
+                    name="Alert team",
+                    config={"channels": ["slack-ml-alerts"]},
+                ),
+                RemediationAction(
+                    action_type="update_reference",
+                    name="Update reference data",
+                    config={"window_size": 10000},
+                ),
+            ],
+            cooldown_seconds=1800,  # 30 minutes
+            max_executions_per_hour=2,
+        )
+        await engine.register_rule(rule)
+
+        # Start the engine
+        await engine.start(evaluation_interval=60)
+
+    Manual trigger with context::
+
+        result = await engine.trigger_rule(
+            rule_id="manual-remediation",
+            context={"model_id": "fraud-detector", "reason": "manual"},
+            force=True,  # Bypass cooldown
+        )
+
+    Approval workflow::
+
+        # Rule with approval requirement
+        rule = RemediationRule(
+            rule_id="critical-rollback",
+            require_approval=True,
+            auto_approve_after_seconds=3600,  # Auto-approve after 1 hour
+            approvers=["ml-team-lead@company.com"],
+            ...
+        )
+
+        # Approve pending execution
+        result = await engine.approve_execution(
+            execution_id="exec-123",
+            approver="admin@company.com",
+        )
 """
 
 import asyncio

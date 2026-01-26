@@ -2,6 +2,36 @@
 
 This module provides handlers for various remediation actions
 that can be executed in response to drift or alerts.
+
+Available action handlers:
+    - UpdateReferenceAction: Update model reference data
+    - RollbackModelAction: Rollback to previous model version
+    - ScaleDeploymentAction: Scale Kubernetes deployments
+    - NotifyAction: Send notifications via various channels
+    - WebhookAction: Call external webhooks
+    - RunbookAction: Execute multi-step runbooks
+    - DisableModelAction: Disable model from serving
+
+Quick Start:
+    Create an action registry with your clients::
+
+        from sentinel.remediation.actions import create_action_registry
+
+        registry = create_action_registry(
+            sentinel_client=sentinel,
+            alert_manager=alerts,
+            k8s_client=k8s,
+        )
+
+    Use with RemediationEngine::
+
+        from sentinel.remediation.engine import RemediationEngine
+
+        engine = RemediationEngine(
+            storage=storage,
+            action_registry=registry,
+        )
+        await engine.start()
 """
 
 import asyncio
@@ -56,7 +86,28 @@ class UpdateReferenceAction(ActionHandler):
     """Action to update model reference data.
 
     Updates the reference distribution used for drift detection
-    using recent prediction data.
+    using recent prediction data or from storage.
+
+    Configuration options:
+        window_size: Number of recent predictions to use (default: 10000)
+        source: Data source - "recent_predictions" or "storage"
+        exclude_period_minutes: Minutes to exclude from recent data (default: 60)
+        min_samples: Minimum samples required (default: 100)
+        storage_path: Path when using storage source
+
+    Example:
+        ::
+
+            action = RemediationAction(
+                action_type="update_reference",
+                name="Update reference from recent predictions",
+                config={
+                    "source": "recent_predictions",
+                    "window_size": 5000,
+                    "exclude_period_minutes": 30,
+                    "min_samples": 500,
+                },
+            )
     """
 
     def __init__(self, sentinel_client: Any) -> None:
@@ -146,6 +197,27 @@ class RollbackModelAction(ActionHandler):
     """Action to rollback a model deployment.
 
     Supports rolling back to a previous model version or deployment.
+
+    Configuration options:
+        target_version: Specific version to rollback to (optional)
+        rollback_steps: Number of versions to rollback (default: 1)
+
+    Example:
+        ::
+
+            # Rollback to specific version
+            action = RemediationAction(
+                action_type="rollback_model",
+                name="Rollback to last stable version",
+                config={"target_version": "v1.2.3"},
+            )
+
+            # Rollback N steps
+            action = RemediationAction(
+                action_type="rollback_model",
+                name="Rollback 2 versions",
+                config={"rollback_steps": 2},
+            )
     """
 
     def __init__(self, deployment_client: Any) -> None:
@@ -198,7 +270,38 @@ class RollbackModelAction(ActionHandler):
 class ScaleDeploymentAction(ActionHandler):
     """Action to scale a deployment.
 
-    Supports scaling Kubernetes deployments or other infrastructure.
+    Supports scaling Kubernetes deployments via client or webhooks.
+
+    Configuration options:
+        deployment_name: Name of the deployment (required)
+        namespace: Kubernetes namespace (default: "default")
+        replicas: Absolute replica count (optional)
+        scale_by: Relative scale adjustment, e.g., +2 or -1 (optional)
+        webhook_url: URL for webhook-based scaling (if no k8s client)
+
+    Example:
+        ::
+
+            # Scale to specific replica count
+            action = RemediationAction(
+                action_type="scale_deployment",
+                name="Scale up inference service",
+                config={
+                    "deployment_name": "fraud-model-inference",
+                    "namespace": "ml-production",
+                    "replicas": 5,
+                },
+            )
+
+            # Scale by relative amount
+            action = RemediationAction(
+                action_type="scale_deployment",
+                name="Add 2 replicas",
+                config={
+                    "deployment_name": "fraud-model-inference",
+                    "scale_by": 2,
+                },
+            )
     """
 
     def __init__(self, k8s_client: Any | None = None) -> None:
@@ -312,6 +415,27 @@ class NotifyAction(ActionHandler):
     """Action to send notifications.
 
     Supports various notification channels like Slack, email, PagerDuty.
+    Templates support variable substitution from context.
+
+    Configuration options:
+        channels: List of channel names to notify
+        title: Notification title (supports {variable} substitution)
+        message: Notification message (supports {variable} substitution)
+        severity: Alert severity ("info", "warning", "critical")
+
+    Example:
+        ::
+
+            action = RemediationAction(
+                action_type="notify",
+                name="Alert ML team",
+                config={
+                    "channels": ["slack-ml-alerts", "pagerduty-oncall"],
+                    "title": "Drift Alert: {model_id}",
+                    "message": "Drift score {drift_score:.2%} exceeds threshold",
+                    "severity": "warning",
+                },
+            )
     """
 
     def __init__(self, alert_manager: Any) -> None:
@@ -371,7 +495,34 @@ class NotifyAction(ActionHandler):
 class WebhookAction(ActionHandler):
     """Action to call external webhooks.
 
-    Supports POST/PUT requests with configurable payloads.
+    Supports POST/PUT/GET requests with configurable payloads.
+    Body templates support variable substitution from context.
+
+    Configuration options:
+        url: Webhook URL (required)
+        method: HTTP method (default: "POST")
+        headers: Request headers dict (optional)
+        body_template: JSON body template with {variable} placeholders
+        timeout_seconds: Request timeout (default: 30)
+
+    Example:
+        ::
+
+            action = RemediationAction(
+                action_type="webhook",
+                name="Trigger retraining pipeline",
+                config={
+                    "url": "https://mlops.company.com/api/retrain",
+                    "method": "POST",
+                    "headers": {"Authorization": "Bearer ${API_TOKEN}"},
+                    "body_template": {
+                        "model_id": "{model_id}",
+                        "drift_score": "{drift_score}",
+                        "trigger": "automatic",
+                    },
+                    "timeout_seconds": 60,
+                },
+            )
     """
 
     @property
@@ -436,7 +587,48 @@ class WebhookAction(ActionHandler):
 class RunbookAction(ActionHandler):
     """Action to execute runbooks.
 
-    Runbooks are predefined sequences of actions.
+    Runbooks are predefined sequences of actions executed in order.
+    Each step can access results from previous steps via context.
+
+    Configuration options:
+        steps: List of step definitions, each with:
+            - action: Action type to execute
+            - config: Action configuration
+            - name: Step name (optional)
+        stop_on_failure: Stop execution if a step fails (default: True)
+
+    Example:
+        ::
+
+            action = RemediationAction(
+                action_type="runbook",
+                name="Full drift remediation",
+                config={
+                    "stop_on_failure": True,
+                    "steps": [
+                        {
+                            "name": "Notify team",
+                            "action": "notify",
+                            "config": {
+                                "channels": ["slack-alerts"],
+                                "title": "Starting remediation for {model_id}",
+                            },
+                        },
+                        {
+                            "name": "Update reference data",
+                            "action": "update_reference",
+                            "config": {"window_size": 10000},
+                        },
+                        {
+                            "name": "Confirm completion",
+                            "action": "webhook",
+                            "config": {
+                                "url": "https://api.internal/remediation/complete",
+                            },
+                        },
+                    ],
+                },
+            )
     """
 
     def __init__(self, action_registry: dict[str, ActionHandler]) -> None:
@@ -508,7 +700,24 @@ class RunbookAction(ActionHandler):
 
 
 class DisableModelAction(ActionHandler):
-    """Action to disable a model from serving traffic."""
+    """Action to disable a model from serving traffic.
+
+    Configuration options:
+        duration_minutes: Auto-reenable after duration (optional)
+        reason: Reason for disabling (default: "Automatic disable due to drift")
+
+    Example:
+        ::
+
+            action = RemediationAction(
+                action_type="disable_model",
+                name="Temporarily disable model",
+                config={
+                    "duration_minutes": 60,
+                    "reason": "High drift score detected, awaiting review",
+                },
+            )
+    """
 
     def __init__(self, sentinel_client: Any) -> None:
         """Initialize action handler.
@@ -559,14 +768,47 @@ def create_action_registry(
 ) -> dict[str, ActionHandler]:
     """Create a registry of action handlers.
 
+    Factory function to create a complete action registry with all
+    available handlers configured with the provided clients.
+
     Args:
-        sentinel_client: Sentinel API client.
-        alert_manager: Alert manager instance.
-        k8s_client: Kubernetes client.
-        deployment_client: Deployment management client.
+        sentinel_client: Sentinel API client (enables update_reference,
+            disable_model actions).
+        alert_manager: Alert manager instance (enables notify action).
+        k8s_client: Kubernetes client (enables scale_deployment action).
+        deployment_client: Deployment management client (enables
+            rollback_model action).
 
     Returns:
         Dictionary mapping action types to handlers.
+
+    Example:
+        ::
+
+            from sentinel.sdk import SentinelClient
+            from sentinel.alerts import AlertManager
+            from sentinel.remediation.actions import create_action_registry
+            from sentinel.remediation.engine import RemediationEngine
+
+            # Create clients
+            sentinel = SentinelClient("http://localhost:8000")
+            alerts = AlertManager(storage)
+
+            # Create registry with available clients
+            registry = create_action_registry(
+                sentinel_client=sentinel,
+                alert_manager=alerts,
+            )
+
+            # Available actions depend on provided clients:
+            # - sentinel_client: update_reference, disable_model
+            # - alert_manager: notify
+            # - k8s_client: scale_deployment
+            # - deployment_client: rollback_model
+            # - Always available: webhook, runbook
+
+            # Use with remediation engine
+            engine = RemediationEngine(storage, action_registry=registry)
     """
     registry: dict[str, ActionHandler] = {}
 
