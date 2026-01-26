@@ -2,6 +2,64 @@
 
 This module provides fine-grained access control
 for tenant resources and operations.
+
+Built-in Roles:
+    - Viewer: Read-only access to models and monitoring data
+    - Operator: Operational access including prediction logging and alerts
+    - Developer: Full model management including configuration
+    - Admin: Full administrative access to all resources
+
+Permission Categories:
+    - Model: create, read, update, delete
+    - Prediction: create, read
+    - Drift: read, config
+    - Alert: read, acknowledge, config
+    - Remediation: read, execute, config
+    - User: read, invite, manage
+    - API Key: create, read, delete
+    - Tenant: read, settings, billing
+
+Quick Start:
+    Check permissions before operations::
+
+        from sentinel.multitenancy.rbac import RBACManager, Permission
+
+        rbac = RBACManager(storage)
+
+        # Check if user can create models
+        if await rbac.check_permission(user_id, Permission.MODEL_CREATE):
+            await create_model(...)
+
+        # Require permission (raises AccessDeniedError if denied)
+        await rbac.require_permission(user_id, Permission.MODEL_DELETE, model_id)
+
+    Create custom roles::
+
+        role = await rbac.create_role(
+            name="Data Scientist",
+            permissions=[
+                Permission.MODEL_CREATE,
+                Permission.MODEL_READ,
+                Permission.DRIFT_CONFIG,
+                Permission.PREDICTION_CREATE,
+            ],
+            tenant_id=tenant_id,
+            description="Custom role for data science team",
+        )
+
+    Manage users::
+
+        # Create user with default viewer role
+        user = await rbac.create_user(
+            email="user@example.com",
+            tenant_id=tenant_id,
+        )
+
+        # Upgrade to developer
+        await rbac.update_user_roles(
+            user_id=user.user_id,
+            roles=["role-developer"],
+        )
 """
 
 import logging
