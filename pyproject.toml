@@ -41,7 +41,7 @@ dependencies = [
 [project.optional-dependencies]
 dashboard = [
     "streamlit>=1.28.0",
-    "plotly>=5.17.0",
+    "plotly>=6.7.0",
 ]
 alerts = [
     "aiosmtplib>=3.0.0",
