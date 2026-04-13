@@ -74,11 +74,11 @@ dev = [
     "build>=1.0.0",
 ]
 docs = [
-    "mkdocs>=1.5.0",
-    "mkdocs-material>=9.4.0",
-    "mkdocstrings[python]>=0.24.0",
-    "pymdown-extensions>=10.0.0",
-    "mkdocs-jupyter>=0.24.0",
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.6",
+    "mkdocstrings[python]>=1.0.3",
+    "pymdown-extensions>=10.21.2",
+    "mkdocs-jupyter>=0.26.1",
     "nbconvert>=7.0.0",
 ]
 all = [
